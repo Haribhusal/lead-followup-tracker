@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuireLead Management System
 
-## Getting Started
+A Next.js + TypeScript lead management app with:
+- NextAuth authentication (credentials + optional Google OAuth)
+- MongoDB + Mongoose models
+- Lead, source, follow-up, note, and import APIs
+- Dashboard, leads table/detail, source management, import flow, settings
+- Tiptap notes editor and Embla KPI carousel
 
-First, run the development server:
+## Stack
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- NextAuth.js
+- MongoDB (Mongoose)
+- Tiptap
+- Embla Carousel
 
+## Setup
+1. Install dependencies:
+```bash
+npm install
+```
+2. Copy env file and fill values:
+```bash
+cp .env.example .env.local
+```
+3. Start dev server:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+App runs on `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Required Environment Variables
+- `MONGODB_URI`
+- `MONGODB_DB`
+- `NEXTAUTH_URL`
+- `NEXTAUTH_SECRET`
+- `GOOGLE_CLIENT_ID` (optional)
+- `GOOGLE_CLIENT_SECRET` (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Key Routes
+- `/login`, `/register`
+- `/dashboard`
+- `/leads`, `/leads/:id`
+- `/sources`
+- `/import`
+- `/settings`
 
-## Learn More
+## API Endpoints
+- `GET/POST /api/leads`
+- `GET/PUT/DELETE /api/leads/:id`
+- `GET/POST /api/sources`
+- `GET/DELETE /api/sources/:id`
+- `POST /api/imports/csv`
+- `POST /api/imports/excel`
+- `POST /api/imports/json`
+- `POST /api/imports/url`
+- `GET/POST /api/followups`
+- `PUT/DELETE /api/followups/:id`
+- `GET/POST /api/notes`
+- `POST /api/register`
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Verification
+- `npm run lint` passes
+- `npm run build` passes

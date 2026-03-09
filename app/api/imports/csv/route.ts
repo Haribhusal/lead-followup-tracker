@@ -1,0 +1,39 @@
+import { NextRequest, NextResponse } from "next/server";
+
+import { getAuthUserId } from "@/lib/api-auth";
+import { parseCsvText, normalizeRows } from "@/lib/imports";
+import { connectToDatabase } from "@/lib/mongodb";
+import { Lead } from "@/models/Lead";
+import { Source } from "@/models/Source";
+
+export async function POST(req: NextRequest) {
+  const userId = await getAuthUserId(req);
+  if (!userId) {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await req.json();
+  const { name, csvText, mapping } = body;
+
+  if (!name || !csvText) {
+    return NextResponse.json({ success: false, message: "name and csvText are required" }, { status: 400 });
+  }
+
+  await connectToDatabase();
+  const rows = normalizeRows(parseCsvText(csvText), mapping);
+
+  const source = await Source.create({
+    name,
+    type: "csv",
+    fileType: "text/csv",
+    uploadedBy: userId,
+    columnMapping: Object.entries(mapping || {}).map(([uploadedColumn, systemField]) => ({ uploadedColumn, systemField })),
+  });
+
+  const docs = rows.map((row) => ({ ...row, sourceId: source._id }));
+  if (docs.length) {
+    await Lead.insertMany(docs);
+  }
+
+  return NextResponse.json({ success: true, data: { sourceId: source._id, imported: docs.length } }, { status: 201 });
+}
