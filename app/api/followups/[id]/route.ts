@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,8 +18,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const body = await req.json();
+  delete body.projectId;
+  delete body.leadId;
   await connectToDatabase();
-  const updated = await Followup.findOneAndUpdate({ _id: id, createdBy: userId }, body, { new: true });
+  const projectId = await getActiveProjectId();
+  const updated = await Followup.findOneAndUpdate({ _id: id, createdBy: userId, projectId }, body, { new: true });
   if (!updated) {
     return NextResponse.json({ success: false, message: "Followup not found" }, { status: 404 });
   }
@@ -38,6 +42,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   await connectToDatabase();
-  await Followup.findOneAndDelete({ _id: id, createdBy: userId });
+  const projectId = await getActiveProjectId();
+  await Followup.findOneAndDelete({ _id: id, createdBy: userId, projectId });
   return NextResponse.json({ success: true });
 }

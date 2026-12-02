@@ -27,11 +27,13 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const hasUsers = (await User.countDocuments()) > 0;
     await User.create({
       name: parsed.data.name,
       email: parsed.data.email,
       passwordHash,
       provider: "credentials",
+      role: hasUsers ? "member" : "admin",
     });
 
     return NextResponse.json({ success: true, message: "Account created" }, { status: 201 });

@@ -7,6 +7,7 @@ const UserSchema = new Schema(
     image: { type: String },
     provider: { type: String, default: "credentials" },
     passwordHash: { type: String },
+    role: { type: String, enum: ["admin", "manager", "member"], default: "member", index: true },
   },
   { timestamps: true },
 );

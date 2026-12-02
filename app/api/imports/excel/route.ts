@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUserId } from "@/lib/api-auth";
 import { normalizeRows, parseExcelBuffer } from "@/lib/imports";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
 
@@ -20,18 +21,20 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
 
   const binary = Buffer.from(base64File, "base64");
   const rows = normalizeRows(parseExcelBuffer(binary.buffer), mapping);
 
   const source = await Source.create({
+    projectId,
     name,
     type: "excel",
     fileType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     uploadedBy: userId,
   });
 
-  const docs = rows.map((row) => ({ ...row, sourceId: source._id }));
+  const docs = rows.map((row) => ({ ...row, projectId, sourceId: source._id }));
   if (docs.length) {
     await Lead.insertMany(docs);
   }

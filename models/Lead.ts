@@ -2,6 +2,7 @@ import { Schema, model, models, Types } from "mongoose";
 
 const LeadSchema = new Schema(
   {
+    projectId: { type: Types.ObjectId, ref: "Project", required: true, index: true },
     sourceId: { type: Types.ObjectId, ref: "Source", required: true, index: true },
     name: { type: String, required: true, index: true },
     email: { type: String, index: true },

@@ -6,7 +6,8 @@ import * as XLSX from "xlsx";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const SYSTEM_FIELDS = ["name", "email", "phone", "company", "website", "industry", "location"];
 
@@ -125,15 +126,16 @@ export function ImportForm() {
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-3">
         <Input placeholder="Source name" value={sourceName} onChange={(e) => setSourceName(e.target.value)} />
-        <select
-          value={fileType}
-          onChange={(e) => setFileType(e.target.value as "csv" | "excel" | "json")}
-          className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-        >
-          <option value="csv">CSV</option>
-          <option value="excel">Excel</option>
-          <option value="json">JSON</option>
-        </select>
+        <Select value={fileType} onValueChange={(value) => setFileType(value as "csv" | "excel" | "json")}>
+          <SelectTrigger className="w-full">
+            <SelectValue>{(value: string) => ({ csv: "CSV", excel: "Excel", json: "JSON" })[value] || value}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="csv">CSV</SelectItem>
+            <SelectItem value="excel">Excel</SelectItem>
+            <SelectItem value="json">JSON</SelectItem>
+          </SelectContent>
+        </Select>
         <Input type="file" accept={fileType === "csv" ? ".csv" : fileType === "excel" ? ".xls,.xlsx" : ".json"} onChange={(e) => onFileSelected(e.target.files?.[0] || null)} />
       </div>
 
@@ -144,40 +146,44 @@ export function ImportForm() {
             {headers.map((header) => (
               <label key={header} className="flex items-center gap-2 text-sm">
                 <span className="w-40 truncate">{header}</span>
-                <select
-                  value={mapping[header] || ""}
-                  onChange={(e) => setMapping((prev) => ({ ...prev, [header]: e.target.value }))}
-                  className="h-9 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                <Select
+                  value={mapping[header] || "ignore"}
+                  onValueChange={(value) => setMapping((prev) => ({ ...prev, [header]: value && value !== "ignore" ? value : "" }))}
                 >
-                  <option value="">Ignore</option>
-                  {SYSTEM_FIELDS.map((field) => (
-                    <option key={field} value={field}>
-                      {field}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="flex-1">
+                    <SelectValue>{(value: string) => (value === "ignore" ? "Ignore" : value)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ignore">Ignore</SelectItem>
+                    {SYSTEM_FIELDS.map((field) => (
+                      <SelectItem key={field} value={field}>
+                        {field}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+          <div className="overflow-x-auto rounded-xl border">
             <Table>
-              <THead>
-                <TR>
+              <TableHeader>
+                <TableRow>
                   {headers.map((header) => (
-                    <TH key={header}>{header}</TH>
+                    <TableHead key={header}>{header}</TableHead>
                   ))}
-                </TR>
-              </THead>
-              <TBody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {previewRows.map((row, idx) => (
-                  <TR key={idx}>
+                  <TableRow key={idx}>
                     {headers.map((header) => (
-                      <TD key={header}>{toText(row[header])}</TD>
+                      <TableCell key={header}>{toText(row[header])}</TableCell>
                     ))}
-                  </TR>
+                  </TableRow>
                 ))}
-              </TBody>
+              </TableBody>
             </Table>
           </div>
         </div>

@@ -5,8 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type LeadRow = {
   _id: string;
@@ -32,14 +35,44 @@ type LeadRow = {
 
 function DetailItem({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{label}</p>
-      <p className="mt-1 text-sm text-[var(--text)]">{value || "-"}</p>
+    <div className="rounded-lg border bg-muted/40 p-3">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className="mt-1 text-sm">{value || "-"}</p>
     </div>
   );
 }
 
 const FOLLOWUP_STATUS_OPTIONS = ["pending", "in-progress", "completed", "cancelled"];
+
+const CONTACT_FILTER_LABELS: Record<string, string> = {
+  all: "All Contacts",
+  has: "Has Contact Number",
+  none: "No Contact Number",
+};
+
+const WEBSITE_FILTER_LABELS: Record<string, string> = {
+  all: "All Website Types",
+  real: "Real Website",
+  google: "Google Listing",
+  none: "No Website",
+};
+
+const STATUS_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  new: "outline",
+  contacted: "secondary",
+  qualified: "secondary",
+  proposal: "default",
+  negotiation: "default",
+  won: "default",
+  lost: "destructive",
+};
+
+const SENTIMENT_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  positive: "default",
+  neutral: "secondary",
+  negative: "destructive",
+  unknown: "outline",
+};
 
 function isGoogleLink(url?: string) {
   if (!url) {
@@ -57,7 +90,7 @@ function getWebsiteKind(url?: string): "none" | "google" | "real" {
 
 function getWebsiteMeta(url?: string) {
   if (!url) {
-    return { label: "-", toneClass: "text-[var(--text-muted)]", title: "" };
+    return { label: "-", toneClass: "text-muted-foreground", title: "" };
   }
 
   const google = isGoogleLink(url);
@@ -157,6 +190,14 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
   }, [filtered, selectedLeadIds]);
 
   const allFilteredSelected = filtered.length > 0 && selectedInFiltered === filtered.length;
+  const hasActiveFilters =
+    query !== "" ||
+    contactFilter !== "all" ||
+    statusFilter !== "all" ||
+    sentimentFilter !== "all" ||
+    sourceFilter !== "all" ||
+    websiteFilter !== "all" ||
+    followupFilter !== "all";
 
   function resetFilters() {
     setQuery("");
@@ -170,7 +211,7 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
 
   function openDrawer(lead: LeadRow) {
     setDrawerLead(lead);
-    requestAnimationFrame(() => setDrawerOpen(true));
+    setDrawerOpen(true);
   }
 
   function closeDrawer() {
@@ -288,83 +329,96 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
   return (
     <>
       <div className="space-y-3">
-        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_220px_180px_170px] xl:grid-cols-[minmax(0,1fr)_220px_180px_170px_180px_170px_170px_auto]">
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_170px_150px_150px] xl:grid-cols-[minmax(0,1fr)_170px_150px_150px_170px_150px_150px_auto]">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by title, phone, category, location" />
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={contactFilter}
-            onChange={(e) => setContactFilter(e.target.value as "all" | "has" | "none")}
-          >
-            <option value="all">All Contacts</option>
-            <option value="has">Has Contact Number</option>
-            <option value="none">No Contact Number</option>
-          </select>
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="all">All Lead Status</option>
-            <option value="new">new</option>
-            <option value="contacted">contacted</option>
-            <option value="qualified">qualified</option>
-            <option value="proposal">proposal</option>
-            <option value="negotiation">negotiation</option>
-            <option value="won">won</option>
-            <option value="lost">lost</option>
-          </select>
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={sentimentFilter}
-            onChange={(e) => setSentimentFilter(e.target.value)}
-          >
-            <option value="all">All Sentiment</option>
-            <option value="positive">positive</option>
-            <option value="neutral">neutral</option>
-            <option value="negative">negative</option>
-            <option value="unknown">unknown</option>
-          </select>
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-          >
-            <option value="all">All Sources</option>
-            {sourceOptions.map((source) => (
-              <option key={source} value={source}>
-                {source}
-              </option>
-            ))}
-          </select>
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={websiteFilter}
-            onChange={(e) => setWebsiteFilter(e.target.value as "all" | "google" | "real" | "none")}
-          >
-            <option value="all">All Website Types</option>
-            <option value="real">Real Website</option>
-            <option value="google">Google Listing</option>
-            <option value="none">No Website</option>
-          </select>
-          <select
-            className="h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-            value={followupFilter}
-            onChange={(e) => setFollowupFilter(e.target.value)}
-          >
-            <option value="all">All Followup</option>
-            {FOLLOWUP_STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-          <Button variant="secondary" onClick={resetFilters}>
+
+          <Select value={contactFilter} onValueChange={(value) => setContactFilter(value as "all" | "has" | "none")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => CONTACT_FILTER_LABELS[value] || value}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Contacts</SelectItem>
+              <SelectItem value="has">Has Contact Number</SelectItem>
+              <SelectItem value="none">No Contact Number</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value ?? "all")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => (value === "all" ? "All Lead Status" : value)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Lead Status</SelectItem>
+              <SelectItem value="new">new</SelectItem>
+              <SelectItem value="contacted">contacted</SelectItem>
+              <SelectItem value="qualified">qualified</SelectItem>
+              <SelectItem value="proposal">proposal</SelectItem>
+              <SelectItem value="negotiation">negotiation</SelectItem>
+              <SelectItem value="won">won</SelectItem>
+              <SelectItem value="lost">lost</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={sentimentFilter} onValueChange={(value) => setSentimentFilter(value ?? "all")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => (value === "all" ? "All Sentiment" : value)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Sentiment</SelectItem>
+              <SelectItem value="positive">positive</SelectItem>
+              <SelectItem value="neutral">neutral</SelectItem>
+              <SelectItem value="negative">negative</SelectItem>
+              <SelectItem value="unknown">unknown</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={sourceFilter} onValueChange={(value) => setSourceFilter(value ?? "all")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => (value === "all" ? "All Sources" : value)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Sources</SelectItem>
+              {sourceOptions.map((source) => (
+                <SelectItem key={source} value={source}>
+                  {source}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={websiteFilter} onValueChange={(value) => setWebsiteFilter(value as "all" | "google" | "real" | "none")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => WEBSITE_FILTER_LABELS[value] || value}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Website Types</SelectItem>
+              <SelectItem value="real">Real Website</SelectItem>
+              <SelectItem value="google">Google Listing</SelectItem>
+              <SelectItem value="none">No Website</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={followupFilter} onValueChange={(value) => setFollowupFilter(value ?? "all")}>
+            <SelectTrigger className="w-full">
+              <SelectValue>{(value: string) => (value === "all" ? "All Followup" : value)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Followup</SelectItem>
+              {FOLLOWUP_STATUS_OPTIONS.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button variant="secondary" onClick={resetFilters} disabled={!hasActiveFilters}>
             Clear Filters
           </Button>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm">
-          <p className="text-[var(--text-muted)]">
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+          <p className="text-muted-foreground">
             {selectedLeadIds.length} selected{filtered.length ? ` (${selectedInFiltered} in current filter)` : ""}
           </p>
           <Button variant="destructive" onClick={deleteSelectedLeads} disabled={!selectedLeadIds.length || deletingSelected}>
@@ -372,183 +426,183 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
           </Button>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+        <div className="overflow-x-auto rounded-xl border">
           <Table>
-            <THead>
-              <TR>
-                <TH className="w-10">
-                  <input
-                    type="checkbox"
-                    checked={allFilteredSelected}
-                    aria-label="Select all visible leads"
-                    onChange={toggleSelectAllFiltered}
-                  />
-                </TH>
-                <TH>SN</TH>
-                <TH>Title</TH>
-                <TH>Category</TH>
-                <TH>Rating</TH>
-                <TH>Reviews</TH>
-                <TH>Phone</TH>
-                <TH>Followup</TH>
-                <TH>Website</TH>
-                <TH>Company</TH>
-                <TH>Status</TH>
-                <TH>Sentiment</TH>
-                <TH>Source</TH>
-                <TH>Updated</TH>
-              </TR>
-            </THead>
-            <TBody>
-              {filtered.map((lead, index) => (
-                <TR key={lead._id} className="cursor-pointer hover:bg-[var(--surface-muted)]" onClick={() => openDrawer(lead)}>
-                  <TD onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      checked={selectedLeadIds.includes(lead._id)}
-                      aria-label={`Select ${lead.name}`}
-                      onChange={() => toggleLeadSelection(lead._id)}
-                    />
-                  </TD>
-                  <TD>{index + 1}</TD>
-                  <TD>
-                    <span className="font-semibold text-[var(--primary)]">{lead.name}</span>
-                  </TD>
-                  <TD className="whitespace-nowrap">{lead.category || "-"}</TD>
-                  <TD>{lead.rating || "-"}</TD>
-                  <TD>{lead.reviewsCount || "-"}</TD>
-                  <TD className="whitespace-nowrap">{lead.phone || "-"}</TD>
-                  <TD>
-                    <select
-                      className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-xs"
-                      value={lead.followupStatus || "pending"}
-                      disabled={updatingLeadId === lead._id}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => updateFollowupStatus(lead, e.target.value)}
-                    >
-                      {FOLLOWUP_STATUS_OPTIONS.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                  </TD>
-                  <TD className="whitespace-nowrap">
-                    {lead.website ? (
-                      (() => {
-                        const meta = getWebsiteMeta(lead.website);
-                        return (
-                          <a
-                            className={`inline-block whitespace-nowrap text-sm font-semibold underline-offset-2 hover:underline ${meta.toneClass}`}
-                            href={lead.website}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            title={meta.title}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {meta.label}
-                          </a>
-                        );
-                      })()
-                    ) : (
-                      "-"
-                    )}
-                  </TD>
-                  <TD>{lead.company || "-"}</TD>
-                  <TD>
-                    <Badge>{lead.status}</Badge>
-                  </TD>
-                  <TD>
-                    <Badge>{lead.sentiment}</Badge>
-                  </TD>
-                  <TD>{lead.sourceName || "-"}</TD>
-                  <TD>{lead.updatedAt || "-"}</TD>
-                </TR>
-              ))}
-            </TBody>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox checked={allFilteredSelected} aria-label="Select all visible leads" onCheckedChange={toggleSelectAllFiltered} />
+                </TableHead>
+                <TableHead>SN</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Rating</TableHead>
+                <TableHead>Reviews</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Followup</TableHead>
+                <TableHead>Website</TableHead>
+                <TableHead>Company</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Sentiment</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Updated</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={14} className="h-24 text-center text-muted-foreground">
+                    No leads match the current filters.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((lead, index) => (
+                  <TableRow key={lead._id} className="cursor-pointer" onClick={() => openDrawer(lead)}>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={selectedLeadIds.includes(lead._id)}
+                        aria-label={`Select ${lead.name}`}
+                        onCheckedChange={() => toggleLeadSelection(lead._id)}
+                      />
+                    </TableCell>
+                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>
+                      <span className="font-semibold text-primary">{lead.name}</span>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{lead.category || "-"}</TableCell>
+                    <TableCell>{lead.rating || "-"}</TableCell>
+                    <TableCell>{lead.reviewsCount || "-"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{lead.phone || "-"}</TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <Select
+                        value={lead.followupStatus || "pending"}
+                        disabled={updatingLeadId === lead._id}
+                        onValueChange={(value) => value && updateFollowupStatus(lead, value)}
+                      >
+                        <SelectTrigger size="sm" className="h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {FOLLOWUP_STATUS_OPTIONS.map((status) => (
+                            <SelectItem key={status} value={status}>
+                              {status}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {lead.website ? (
+                        (() => {
+                          const meta = getWebsiteMeta(lead.website);
+                          return (
+                            <a
+                              className={`inline-block whitespace-nowrap text-sm font-semibold underline-offset-2 hover:underline ${meta.toneClass}`}
+                              href={lead.website}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              title={meta.title}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {meta.label}
+                            </a>
+                          );
+                        })()
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
+                    <TableCell>{lead.company || "-"}</TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_BADGE_VARIANT[lead.status] || "outline"}>{lead.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={SENTIMENT_BADGE_VARIANT[lead.sentiment] || "outline"}>{lead.sentiment}</Badge>
+                    </TableCell>
+                    <TableCell>{lead.sourceName || "-"}</TableCell>
+                    <TableCell>{lead.updatedAt || "-"}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
           </Table>
         </div>
       </div>
 
-      {drawerLead ? (
-        <div className="fixed inset-0 z-50">
-          <button
-            className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
-            onClick={closeDrawer}
-            aria-label="Close lead drawer"
-          />
-          <aside
-            className={`absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl transition-transform duration-200 ${
-              drawerOpen ? "translate-x-0" : "translate-x-full"
-            }`}
-          >
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-bold">{drawerLead.name}</h3>
-                <p className="text-sm text-[var(--text-muted)]">{drawerLead.category || "Lead details"}</p>
+      <Sheet
+        open={drawerOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDrawer();
+          }
+        }}
+      >
+        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+          {drawerLead ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>{drawerLead.name}</SheetTitle>
+                <SheetDescription>{drawerLead.category || "Lead details"}</SheetDescription>
+              </SheetHeader>
+
+              <div className="grid gap-3 px-4 md:grid-cols-2">
+                <DetailItem label="Title" value={drawerLead.name} />
+                <DetailItem label="Company" value={drawerLead.company} />
+                <DetailItem label="Category" value={drawerLead.category} />
+                <DetailItem label="Phone" value={drawerLead.phone} />
+                <DetailItem label="Email" value={drawerLead.email} />
+                <DetailItem label="Location" value={drawerLead.location} />
+                <DetailItem label="Rating" value={drawerLead.rating} />
+                <DetailItem label="Reviews" value={drawerLead.reviewsCount} />
+                <DetailItem label="Lead Status" value={drawerLead.status} />
+                <DetailItem label="Sentiment" value={drawerLead.sentiment} />
+                <DetailItem label="Followup Status" value={drawerLead.followupStatus} />
+                <DetailItem label="Followup Date" value={drawerLead.followupDate} />
+                <DetailItem label="Source" value={drawerLead.sourceName} />
+                <DetailItem label="Updated" value={drawerLead.updatedAt} />
               </div>
-              <Button variant="secondary" onClick={closeDrawer}>
-                Close
-              </Button>
-            </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <DetailItem label="Title" value={drawerLead.name} />
-              <DetailItem label="Company" value={drawerLead.company} />
-              <DetailItem label="Category" value={drawerLead.category} />
-              <DetailItem label="Phone" value={drawerLead.phone} />
-              <DetailItem label="Email" value={drawerLead.email} />
-              <DetailItem label="Location" value={drawerLead.location} />
-              <DetailItem label="Rating" value={drawerLead.rating} />
-              <DetailItem label="Reviews" value={drawerLead.reviewsCount} />
-              <DetailItem label="Lead Status" value={drawerLead.status} />
-              <DetailItem label="Sentiment" value={drawerLead.sentiment} />
-              <DetailItem label="Followup Status" value={drawerLead.followupStatus} />
-              <DetailItem label="Followup Date" value={drawerLead.followupDate} />
-              <DetailItem label="Source" value={drawerLead.sourceName} />
-              <DetailItem label="Updated" value={drawerLead.updatedAt} />
-            </div>
+              <div className="mx-4 rounded-lg border bg-muted/40 p-3">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Followup Notes</p>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{drawerLead.followupNotes || "No followup notes available."}</p>
+              </div>
 
-            <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Followup Notes</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text)]">{drawerLead.followupNotes || "No followup notes available."}</p>
-            </div>
+              <div className="mx-4 rounded-lg border bg-muted/40 p-3">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Website</p>
+                {drawerLead.website ? (
+                  (() => {
+                    const meta = getWebsiteMeta(drawerLead.website);
+                    return (
+                      <a
+                        className={`mt-1 inline-block text-sm font-semibold break-all underline-offset-2 hover:underline ${meta.toneClass}`}
+                        href={drawerLead.website}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        title={meta.title}
+                      >
+                        {drawerLead.website}
+                      </a>
+                    );
+                  })()
+                ) : (
+                  <p className="mt-1 text-sm">-</p>
+                )}
+              </div>
 
-            <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Website</p>
-              {drawerLead.website ? (
-                (() => {
-                  const meta = getWebsiteMeta(drawerLead.website);
-                  return (
-                    <a
-                      className={`mt-1 inline-block break-all text-sm font-semibold underline-offset-2 hover:underline ${meta.toneClass}`}
-                      href={drawerLead.website}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      title={meta.title}
-                    >
-                      {drawerLead.website}
-                    </a>
-                  );
-                })()
-              ) : (
-                <p className="mt-1 text-sm">-</p>
-              )}
-            </div>
+              <div className="mx-4 rounded-lg border bg-muted/40 p-3">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Custom Fields</p>
+                <pre className="mt-1 max-h-64 overflow-auto text-xs whitespace-pre-wrap">{drawerLead.customFieldsText || "No extra fields"}</pre>
+              </div>
 
-            <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">Custom Fields</p>
-              <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap text-xs text-[var(--text)]">{drawerLead.customFieldsText || "No extra fields"}</pre>
-            </div>
-
-            <div className="mt-4">
-              <Link className="text-sm font-semibold text-[var(--primary)] underline-offset-2 hover:underline" href={`/leads/${drawerLead._id}`}>
-                Open full lead page
-              </Link>
-            </div>
-          </aside>
-        </div>
-      ) : null}
+              <div className="px-4 pb-4">
+                <Link className="text-sm font-semibold text-primary underline-offset-2 hover:underline" href={`/leads/${drawerLead._id}`}>
+                  Open full lead page
+                </Link>
+              </div>
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

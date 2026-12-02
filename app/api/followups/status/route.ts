@@ -1,9 +1,12 @@
+import { Types } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
+import { Lead } from "@/models/Lead";
 
 const schema = z.object({
   leadId: z.string(),
@@ -24,12 +27,16 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
+  if (!Types.ObjectId.isValid(parsed.data.leadId) || !(await Lead.exists({ _id: parsed.data.leadId, projectId }))) {
+    return NextResponse.json({ success: false, message: "Lead not found" }, { status: 404 });
+  }
 
   let followup = null;
 
-  if (parsed.data.followupId) {
+  if (parsed.data.followupId && Types.ObjectId.isValid(parsed.data.followupId)) {
     followup = await Followup.findOneAndUpdate(
-      { _id: parsed.data.followupId, createdBy: userId },
+      { _id: parsed.data.followupId, createdBy: userId, projectId },
       { status: parsed.data.status },
       { new: true },
     );
@@ -37,6 +44,7 @@ export async function POST(req: NextRequest) {
 
   if (!followup) {
     followup = await Followup.create({
+      projectId,
       leadId: parsed.data.leadId,
       date: new Date(),
       type: "other",

@@ -1,26 +1,49 @@
-import { Card } from "@/components/ui/card";
+import { getServerSession } from "next-auth";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AiLeadFinder } from "@/components/leads/ai-lead-finder";
 import { LeadCarousel } from "@/components/leads/lead-carousel";
+import { UsersManagement } from "@/components/users/users-management";
+import { authOptions } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
+import { User } from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const session = await getServerSession(authOptions);
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
 
   const [totalLeads, newLeads, wonLeads, sources, upcomingFollowups, sentiment] = await Promise.all([
-    Lead.countDocuments(),
-    Lead.countDocuments({ status: "new" }),
-    Lead.countDocuments({ status: "won" }),
-    Source.countDocuments(),
-    Followup.find({ date: { $gte: new Date() } }).sort({ date: 1 }).limit(5).lean(),
+    Lead.countDocuments({ projectId }),
+    Lead.countDocuments({ projectId, status: "new" }),
+    Lead.countDocuments({ projectId, status: "won" }),
+    Source.countDocuments({ projectId }),
+    Followup.find({ projectId, date: { $gte: new Date() } }).sort({ date: 1 }).limit(5).lean(),
     Lead.aggregate([
+      { $match: { projectId } },
       { $group: { _id: "$sentiment", count: { $sum: 1 } } },
       { $project: { _id: 0, label: "$_id", count: 1 } },
     ]),
   ]);
+
+  const canManageUsers = session?.user?.role === "admin";
+  const canFindLeadsWithAi = session?.user?.role === "admin" || session?.user?.role === "manager";
+  const users = canManageUsers ? await User.find().sort({ createdAt: -1 }).select("name email role provider createdAt").lean() : [];
+
+  const safeUsers = users.map((user) => ({
+    id: String(user._id),
+    name: typeof user.name === "string" ? user.name : "",
+    email: typeof user.email === "string" ? user.email : "",
+    role: user.role === "admin" || user.role === "manager" || user.role === "member" ? user.role : "member",
+    provider: typeof user.provider === "string" ? user.provider : "credentials",
+    createdAt: user.createdAt ? new Date(user.createdAt).toLocaleDateString() : undefined,
+  }));
 
   const conversion = totalLeads ? ((wonLeads / totalLeads) * 100).toFixed(1) : "0.0";
 
@@ -37,34 +60,42 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">Sentiment Distribution</h2>
-          <div className="space-y-2">
+          <CardHeader>
+            <CardTitle>Sentiment Distribution</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
             {sentiment.map((item) => (
               <div key={item.label} className="flex items-center gap-3">
-                <div className="w-24 text-sm capitalize text-[var(--text-muted)]">{item.label || "unknown"}</div>
-                <div className="h-3 flex-1 rounded-full bg-[var(--surface-muted)]">
-                  <div className="h-3 rounded-full bg-[var(--primary)]" style={{ width: `${totalLeads ? (item.count / totalLeads) * 100 : 0}%` }} />
+                <div className="w-24 text-sm text-muted-foreground capitalize">{item.label || "unknown"}</div>
+                <div className="h-3 flex-1 rounded-full bg-muted">
+                  <div className="h-3 rounded-full bg-primary" style={{ width: `${totalLeads ? (item.count / totalLeads) * 100 : 0}%` }} />
                 </div>
                 <div className="w-10 text-right text-sm">{item.count}</div>
               </div>
             ))}
-          </div>
+          </CardContent>
         </Card>
 
         <Card>
-          <h2 className="mb-3 text-lg font-semibold">Upcoming Followups</h2>
-          <div className="space-y-2">
-            {upcomingFollowups.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No upcoming followups.</p> : null}
+          <CardHeader>
+            <CardTitle>Upcoming Followups</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {upcomingFollowups.length === 0 ? <p className="text-sm text-muted-foreground">No upcoming followups.</p> : null}
             {upcomingFollowups.map((item) => (
-              <div key={String(item._id)} className="rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-sm">
+              <div key={String(item._id)} className="rounded-md border bg-muted/40 p-3 text-sm">
                 <p className="font-medium capitalize">{item.type} • {item.status}</p>
-                <p className="text-[var(--text-muted)]">{new Date(item.date).toLocaleString()}</p>
-                <p className="mt-1 text-[var(--text-muted)]">{item.notes || "No notes"}</p>
+                <p className="text-muted-foreground">{new Date(item.date).toLocaleString()}</p>
+                <p className="mt-1 text-muted-foreground">{item.notes || "No notes"}</p>
               </div>
             ))}
-          </div>
+          </CardContent>
         </Card>
       </div>
+
+      <AiLeadFinder canUse={canFindLeadsWithAi} />
+
+      <UsersManagement canManage={canManageUsers} initialUsers={safeUsers} />
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUserId } from "@/lib/api-auth";
 import { normalizeRows } from "@/lib/imports";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
 
@@ -21,9 +22,11 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
   const rows = normalizeRows(leads, mapping);
 
   const source = await Source.create({
+    projectId,
     name,
     type: "json",
     fileType: "application/json",
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest) {
     columnMapping: Object.entries(mapping || {}).map(([uploadedColumn, systemField]) => ({ uploadedColumn, systemField })),
   });
 
-  const docs = rows.map((row) => ({ ...row, sourceId: source._id }));
+  const docs = rows.map((row) => ({ ...row, projectId, sourceId: source._id }));
   if (docs.length) {
     await Lead.insertMany(docs);
   }

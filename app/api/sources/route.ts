@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Source } from "@/models/Source";
 
 const schema = z.object({
@@ -28,7 +29,8 @@ export async function GET(req: NextRequest) {
   }
 
   await connectToDatabase();
-  const sources = await Source.find({ uploadedBy: userId }).sort({ createdAt: -1 }).lean();
+  const projectId = await getActiveProjectId();
+  const sources = await Source.find({ projectId }).sort({ createdAt: -1 }).lean();
   return NextResponse.json({ success: true, data: sources });
 }
 
@@ -45,6 +47,7 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
-  const source = await Source.create({ ...parsed.data, uploadedBy: userId });
+  const projectId = await getActiveProjectId();
+  const source = await Source.create({ ...parsed.data, projectId, uploadedBy: userId });
   return NextResponse.json({ success: true, data: source }, { status: 201 });
 }

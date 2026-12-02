@@ -2,6 +2,7 @@ import { Schema, model, models, Types } from "mongoose";
 
 const SourceSchema = new Schema(
   {
+    projectId: { type: Types.ObjectId, ref: "Project", required: true, index: true },
     name: { type: String, required: true },
     type: {
       type: String,

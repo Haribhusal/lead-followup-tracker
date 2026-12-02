@@ -1,5 +1,6 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
 
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function SourcesPage() {
   await connectToDatabase();
-  const sources = await Source.find().sort({ createdAt: -1 }).lean();
+  const projectId = await getActiveProjectId();
+  const sources = await Source.find({ projectId }).sort({ createdAt: -1 }).lean();
 
   const sourceWithCount = await Promise.all(
     sources.map(async (source) => ({
@@ -19,18 +21,22 @@ export default async function SourcesPage() {
   return (
     <main className="space-y-4">
       <Card>
-        <h2 className="text-lg font-semibold">Sources</h2>
-        <p className="text-sm text-[var(--text-muted)]">Manage imported data sources and lead totals.</p>
+        <CardHeader>
+          <CardTitle>Sources</CardTitle>
+          <CardDescription>Manage imported data sources and lead totals.</CardDescription>
+        </CardHeader>
       </Card>
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {sourceWithCount.map((source) => (
           <Card key={String(source._id)}>
-            <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">{source.type}</p>
-            <h3 className="mt-1 text-lg font-semibold">{source.name}</h3>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">{source.description || "No description"}</p>
-            <p className="mt-3 text-sm">Leads: {source.leadCount}</p>
-            <p className="text-xs text-[var(--text-muted)]">Created: {new Date(source.createdAt).toLocaleDateString()}</p>
+            <CardContent>
+              <p className="text-xs tracking-wide text-muted-foreground uppercase">{source.type}</p>
+              <h3 className="mt-1 text-lg font-semibold">{source.name}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{source.description || "No description"}</p>
+              <p className="mt-3 text-sm">Leads: {source.leadCount}</p>
+              <p className="text-xs text-muted-foreground">Created: {new Date(source.createdAt).toLocaleDateString()}</p>
+            </CardContent>
           </Card>
         ))}
       </div>

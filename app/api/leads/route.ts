@@ -4,7 +4,9 @@ import { z } from "zod";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
+import { Source } from "@/models/Source";
 
 const createSchema = z.object({
   sourceId: z.string(),
@@ -28,6 +30,7 @@ export async function GET(req: NextRequest) {
   }
 
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
   const searchParams = req.nextUrl.searchParams;
   const q = searchParams.get("q")?.trim();
   const status = searchParams.get("status");
@@ -36,7 +39,7 @@ export async function GET(req: NextRequest) {
   const page = Number(searchParams.get("page") || 1);
   const limit = Math.min(Number(searchParams.get("limit") || 20), 100);
 
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { projectId };
 
   if (q) {
     filter.$or = [
@@ -85,6 +88,10 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
-  const lead = await Lead.create(parsed.data);
+  const projectId = await getActiveProjectId();
+  if (!Types.ObjectId.isValid(parsed.data.sourceId) || !(await Source.exists({ _id: parsed.data.sourceId, projectId }))) {
+    return NextResponse.json({ success: false, message: "Source not found in this project" }, { status: 400 });
+  }
+  const lead = await Lead.create({ ...parsed.data, projectId });
   return NextResponse.json({ success: true, data: lead }, { status: 201 });
 }

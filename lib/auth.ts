@@ -42,6 +42,7 @@ const providers: NonNullable<AuthOptions["providers"]> = [
         email: user.email,
         name: user.name,
         image: user.image,
+        role: typeof user.role === "string" ? user.role : "member",
       };
     },
   }),
@@ -69,12 +70,18 @@ export const authOptions: AuthOptions = {
       await connectToDatabase();
       const existing = await User.findOne({ email: user.email });
       if (!existing) {
+        const hasUsers = (await User.countDocuments()) > 0;
         await User.create({
           name: user.name || user.email.split("@")[0],
           email: user.email,
           image: user.image,
           provider: account?.provider || "credentials",
+          role: hasUsers ? "member" : "admin",
         });
+      } else if (!existing.role) {
+        const hasAnotherAdmin = await User.exists({ role: "admin", _id: { $ne: existing._id } });
+        existing.role = hasAnotherAdmin ? "member" : "admin";
+        await existing.save();
       }
 
       return true;
@@ -83,12 +90,21 @@ export const authOptions: AuthOptions = {
       if (user?.id) {
         token.id = user.id;
       }
+      if (user?.role) {
+        token.role = user.role;
+      }
 
       if (token.email) {
         await connectToDatabase();
-        const found = await User.findOne({ email: token.email }).lean();
+        const found = await User.findOne({ email: token.email });
         if (found) {
           token.id = String(found._id);
+          if (!found.role) {
+            const hasAnotherAdmin = await User.exists({ role: "admin", _id: { $ne: found._id } });
+            found.role = hasAnotherAdmin ? "member" : "admin";
+            await found.save();
+          }
+          token.role = found.role;
         }
       }
 
@@ -97,6 +113,7 @@ export const authOptions: AuthOptions = {
         const found = await User.findOne({ email: token.email }).lean();
         if (found) {
           token.id = String(found._id);
+          token.role = typeof found.role === "string" ? found.role : "member";
         }
       }
 
@@ -105,6 +122,7 @@ export const authOptions: AuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = String(token.id || "");
+        session.user.role = token.role || "member";
       }
       return session;
     },

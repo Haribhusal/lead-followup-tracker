@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
 
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   await connectToDatabase();
-  const source = await Source.findOne({ _id: id, uploadedBy: userId }).lean();
+  const projectId = await getActiveProjectId();
+  const source = await Source.findOne({ _id: id, projectId }).lean();
   if (!source) {
     return NextResponse.json({ success: false, message: "Source not found" }, { status: 404 });
   }
@@ -39,12 +41,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   await connectToDatabase();
-  const source = await Source.findOne({ _id: id, uploadedBy: userId });
+  const projectId = await getActiveProjectId();
+  const source = await Source.findOne({ _id: id, projectId });
   if (!source) {
     return NextResponse.json({ success: false, message: "Source not found" }, { status: 404 });
   }
 
-  await Lead.deleteMany({ sourceId: id });
+  await Lead.deleteMany({ sourceId: id, projectId });
   await Source.findByIdAndDelete(id);
 
   return NextResponse.json({ success: true });

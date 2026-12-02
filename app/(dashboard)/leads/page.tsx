@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { LeadTable } from "@/components/leads/lead-table";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 
 export default async function LeadsPage() {
   await connectToDatabase();
-  const leads = await Lead.find().populate("sourceId", "name").sort({ createdAt: -1 }).limit(500).lean();
+  const projectId = await getActiveProjectId();
+  const leads = await Lead.find({ projectId }).populate("sourceId", "name").sort({ createdAt: -1 }).limit(500).lean();
   const leadIds = leads.map((lead) => lead._id);
   const followups = await Followup.find({ leadId: { $in: leadIds } }).sort({ date: -1 }).lean();
   const latestFollowupByLead = new Map<string, { id?: string; status?: string; notes?: string; date?: string }>();
@@ -99,18 +101,22 @@ export default async function LeadsPage() {
 
   return (
     <main className="space-y-4">
-      <Card className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Leads</h2>
-          <p className="text-sm text-[var(--text-muted)]">Search and review your imported leads.</p>
-        </div>
-        <Link href="/import">
-          <Button>Import Leads</Button>
-        </Link>
+      <Card>
+        <CardContent className="flex items-center justify-between">
+          <div>
+            <CardTitle>Leads</CardTitle>
+            <CardDescription className="mt-1">Search and review your imported leads.</CardDescription>
+          </div>
+          <Link href="/import">
+            <Button>Import Leads</Button>
+          </Link>
+        </CardContent>
       </Card>
 
       <Card>
-        <LeadTable leads={safeLeads} />
+        <CardContent>
+          <LeadTable leads={safeLeads} />
+        </CardContent>
       </Card>
     </main>
   );

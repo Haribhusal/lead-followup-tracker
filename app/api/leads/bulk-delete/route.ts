@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 
 const schema = z.object({
@@ -29,9 +30,10 @@ export async function POST(req: NextRequest) {
   }
 
   await connectToDatabase();
+  const projectId = await getActiveProjectId();
 
   const objectIds = parsed.data.ids.map((id) => new Types.ObjectId(id));
-  const result = await Lead.deleteMany({ _id: { $in: objectIds } });
+  const result = await Lead.deleteMany({ _id: { $in: objectIds }, projectId });
 
   return NextResponse.json({ success: true, deletedCount: result.deletedCount ?? 0 });
 }

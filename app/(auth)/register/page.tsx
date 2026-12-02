@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export default function RegisterPage() {
@@ -37,25 +37,27 @@ export default function RegisterPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-md space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold">Create your account</h1>
-          <p className="text-sm text-[var(--text-muted)]">Start managing leads from multiple sources.</p>
-        </div>
+      <Card className="w-full max-w-md">
+        <CardContent className="space-y-4">
+          <div>
+            <h1 className="text-2xl font-bold">Create your account</h1>
+            <p className="text-sm text-muted-foreground">Start managing leads from multiple sources.</p>
+          </div>
 
-        <form className="space-y-3" onSubmit={onSubmit}>
-          <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {message ? <p className="text-sm text-[var(--text-muted)]">{message}</p> : null}
-          <Button className="w-full" disabled={loading}>
-            {loading ? "Creating..." : "Register"}
-          </Button>
-        </form>
+          <form className="space-y-3" onSubmit={onSubmit}>
+            <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "Creating..." : "Register"}
+            </Button>
+          </form>
 
-        <p className="text-sm text-[var(--text-muted)]">
-          Already have an account? <Link className="font-semibold text-[var(--primary)]" href="/login">Sign in</Link>
-        </p>
+          <p className="text-sm text-muted-foreground">
+            Already have an account? <Link className="font-semibold text-primary" href="/login">Sign in</Link>
+          </p>
+        </CardContent>
       </Card>
     </main>
   );

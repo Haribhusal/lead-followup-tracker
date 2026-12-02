@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUserId } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import { getActiveProjectId } from "@/lib/projects";
 import { Lead } from "@/models/Lead";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   await connectToDatabase();
-  const lead = await Lead.findById(id).populate("sourceId", "name type description").lean();
+  const projectId = await getActiveProjectId();
+  const lead = await Lead.findOne({ _id: id, projectId }).populate("sourceId", "name type description").lean();
   if (!lead) {
     return NextResponse.json({ success: false, message: "Lead not found" }, { status: 404 });
   }
@@ -37,9 +39,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const body = await req.json();
+  delete body.projectId;
+  delete body.sourceId;
 
   await connectToDatabase();
-  const lead = await Lead.findByIdAndUpdate(id, body, { new: true, runValidators: true });
+  const projectId = await getActiveProjectId();
+  const lead = await Lead.findOneAndUpdate({ _id: id, projectId }, body, { new: true, runValidators: true });
   if (!lead) {
     return NextResponse.json({ success: false, message: "Lead not found" }, { status: 404 });
   }
@@ -59,7 +64,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   await connectToDatabase();
-  await Lead.findByIdAndDelete(id);
+  const projectId = await getActiveProjectId();
+  await Lead.findOneAndDelete({ _id: id, projectId });
 
   return NextResponse.json({ success: true });
 }

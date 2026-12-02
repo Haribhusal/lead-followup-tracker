@@ -2,6 +2,7 @@ import { Schema, model, models, Types } from "mongoose";
 
 const FollowupSchema = new Schema(
   {
+    projectId: { type: Types.ObjectId, ref: "Project", required: true, index: true },
     leadId: { type: Types.ObjectId, ref: "Lead", required: true, index: true },
     date: { type: Date, required: true, index: true },
     type: {
