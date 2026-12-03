@@ -81,7 +81,7 @@ export async function findLeadsWithAi(options: {
   const anthropic = getAnthropicClient();
   const message = await anthropic.messages.create({
     model: CLAUDE_MODEL,
-    max_tokens: 8192,
+    max_tokens: 16000,
     tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 6 }],
     messages: [
       {
@@ -118,6 +118,10 @@ of exactly this shape, and nothing else after it:
       },
     ],
   });
+
+  if (message.stop_reason === "max_tokens") {
+    console.warn("[ai-lead-find] reply hit max_tokens; keeping the complete leads it wrote");
+  }
 
   const foundLeads = foundLeadsSchema.parse(extractJson(responseText(message)));
 
