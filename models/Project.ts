@@ -16,7 +16,8 @@ const ProjectSchema = new Schema(
     uniqueSellingPoints: { type: String, default: "" },
     tone: { type: String, default: "" },
     signature: { type: String, default: "" },
-    createdBy: { type: Types.ObjectId, ref: "User" },
+    createdBy: { type: Types.ObjectId, ref: "User", index: true },
+    memberIds: { type: [{ type: Types.ObjectId, ref: "User" }], default: [], index: true },
   },
   { timestamps: true },
 );
