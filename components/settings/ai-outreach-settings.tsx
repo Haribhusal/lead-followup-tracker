@@ -16,6 +16,10 @@ export function AiOutreachSettingsCard() {
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(5);
   const [autoSendColdEmails, setAutoSendColdEmails] = useState(true);
+  const [followUpEnabled, setFollowUpEnabled] = useState(true);
+  const [followUpDelayDays, setFollowUpDelayDays] = useState(3);
+  const [followUpMaxSteps, setFollowUpMaxSteps] = useState(2);
+  const [autoSendFollowUps, setAutoSendFollowUps] = useState(false);
   const [lastRunAt, setLastRunAt] = useState<string | undefined>();
   const [message, setMessage] = useState("");
 
@@ -28,6 +32,10 @@ export function AiOutreachSettingsCard() {
           setQuery(payload.data.query || "");
           setCount(payload.data.count || 5);
           setAutoSendColdEmails(payload.data.autoSendColdEmails ?? true);
+          setFollowUpEnabled(payload.data.followUpEnabled ?? true);
+          setFollowUpDelayDays(payload.data.followUpDelayDays || 3);
+          setFollowUpMaxSteps(payload.data.followUpMaxSteps || 2);
+          setAutoSendFollowUps(payload.data.autoSendFollowUps ?? false);
           setLastRunAt(payload.data.lastRunAt);
         }
       })
@@ -41,7 +49,16 @@ export function AiOutreachSettingsCard() {
       const res = await fetch("/api/settings/ai-outreach", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled, query, count, autoSendColdEmails }),
+        body: JSON.stringify({
+          enabled,
+          query,
+          count,
+          autoSendColdEmails,
+          followUpEnabled,
+          followUpDelayDays,
+          followUpMaxSteps,
+          autoSendFollowUps,
+        }),
       });
       const payload = await res.json();
       if (!res.ok) {
@@ -95,6 +112,49 @@ export function AiOutreachSettingsCard() {
             placeholder="e.g. Small businesses or agencies needing web/app development, digital marketing, or graphic design help"
             rows={3}
           />
+        </div>
+
+        <div className="space-y-3 rounded-lg border p-3">
+          <p className="text-sm font-medium">Follow-up sequence</p>
+          <p className="text-xs text-muted-foreground">
+            If a lead is still &quot;new&quot; or &quot;contacted&quot; after the wait below, a short follow-up is drafted in the same email
+            thread. Move the lead to another status (for example when they reply) or discard a follow-up draft to stop the
+            sequence for that lead.
+          </p>
+          <div className="flex items-center gap-2">
+            <Switch id="ai-outreach-followups" checked={followUpEnabled} onCheckedChange={setFollowUpEnabled} />
+            <Label htmlFor="ai-outreach-followups">Draft follow-ups automatically</Label>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Label htmlFor="ai-outreach-followup-delay" className="text-muted-foreground">
+              Wait (days)
+            </Label>
+            <Input
+              id="ai-outreach-followup-delay"
+              type="number"
+              min={1}
+              max={30}
+              value={followUpDelayDays}
+              onChange={(e) => setFollowUpDelayDays(Number(e.target.value))}
+              className="w-20"
+            />
+            <Label htmlFor="ai-outreach-followup-steps" className="text-muted-foreground">
+              Follow-ups per lead
+            </Label>
+            <Input
+              id="ai-outreach-followup-steps"
+              type="number"
+              min={1}
+              max={5}
+              value={followUpMaxSteps}
+              onChange={(e) => setFollowUpMaxSteps(Number(e.target.value))}
+              className="w-20"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id="ai-outreach-followup-autosend" checked={autoSendFollowUps} onCheckedChange={setAutoSendFollowUps} />
+            <Label htmlFor="ai-outreach-followup-autosend">Auto-send follow-ups (off = save as pending drafts for review)</Label>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">

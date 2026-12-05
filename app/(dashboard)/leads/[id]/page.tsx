@@ -5,6 +5,7 @@ import { LeadNotesEditor } from "@/components/leads/lead-notes-editor";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
+import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
 import { Note } from "@/models/Note";
@@ -19,10 +20,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   }
   const projectId = await getActiveProjectId();
 
-  const [lead, notes, followups] = await Promise.all([
+  const [lead, notes, followups, emails] = await Promise.all([
     Lead.findOne({ _id: id, projectId }).populate("sourceId", "name type description").lean(),
     Note.find({ leadId: id }).sort({ createdAt: -1 }).lean(),
-    Followup.find({ leadId: id }).sort({ date: -1 }).lean(),
+    Followup.find({ leadId: id, projectId }).sort({ date: -1 }).lean(),
+    ColdEmail.find({ leadId: id, projectId, status: { $ne: "discarded" } }).sort({ createdAt: -1 }).lean(),
   ]);
 
   if (!lead) {
@@ -60,6 +62,32 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <p className="text-muted-foreground">{new Date(item.date).toLocaleString()}</p>
               <p className="text-muted-foreground">{item.notes || "No notes"}</p>
             </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card className="lg:col-span-3">
+        <CardHeader>
+          <CardTitle>Emails</CardTitle>
+          <CardDescription>Cold emails and follow-ups for this lead, newest first.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {emails.length === 0 ? <p className="text-sm text-muted-foreground">No emails yet.</p> : null}
+          {emails.map((email) => (
+            <details key={String(email._id)} className="rounded-md border bg-muted/40 p-3 text-sm">
+              <summary className="cursor-pointer">
+                <span className="font-medium">{email.step ? `Follow-up ${email.step}` : "First email"}</span>
+                {" • "}
+                <span className="capitalize">{email.status}</span>
+                {" • "}
+                <span className="text-muted-foreground">
+                  {new Date(email.sentAt || email.createdAt).toLocaleString()}
+                </span>
+                <span className="block text-muted-foreground">{email.subject}</span>
+              </summary>
+              <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{email.body}</p>
+              {email.error ? <p className="mt-2 text-destructive">{email.error}</p> : null}
+            </details>
           ))}
         </CardContent>
       </Card>

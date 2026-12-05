@@ -10,6 +10,12 @@ const ColdEmailSchema = new Schema(
     status: { type: String, enum: ["pending", "sent", "discarded", "failed"], default: "pending", index: true },
     sentAt: { type: Date },
     error: { type: String },
+    // 0 = first cold email, 1+ = follow-up steps in the sequence.
+    step: { type: Number, default: 0, index: true },
+    // The email this one follows up on (unset for the first cold email).
+    previousEmailId: { type: Schema.Types.ObjectId, ref: "ColdEmail", index: true },
+    // SMTP Message-ID of the sent email, so follow-ups thread under it in the lead's inbox.
+    messageId: { type: String },
   },
   { timestamps: true },
 );
