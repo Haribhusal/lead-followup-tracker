@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { ProjectForm } from "@/components/projects/project-form";
 import { ProjectMembers } from "@/components/projects/project-members";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 import { PROJECT_FIELDS, type ProjectFormValues } from "@/lib/project-fields";
 import { canManageProject, findAccessibleProject, getViewer, toProjectProfile } from "@/lib/projects";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
@@ -46,13 +46,8 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Edit {profile.businessName}</CardTitle>
-          <CardDescription>Update the business details the AI uses to find leads and write cold emails.</CardDescription>
-        </CardHeader>
-      </Card>
+    <main className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title={`Edit ${profile.businessName}`} description="Update the business details the AI uses to find leads and write outreach emails." />
       <ProjectForm mode="edit" projectId={profile.id} initialValues={initialValues} />
       <ProjectMembers projectId={profile.id} users={shareableUsers} initialMemberIds={memberIds} />
     </main>

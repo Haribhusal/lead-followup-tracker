@@ -19,7 +19,7 @@ export const PROJECT_FIELDS = [
 
 export type ProjectField = (typeof PROJECT_FIELDS)[number];
 
-export type ProjectProfile = { id: string } & Record<ProjectField, string>;
+export type ProjectProfile = { id: string; disabled: boolean; isDemo: boolean } & Record<ProjectField, string>;
 
 export type ProjectFormValues = Record<ProjectField, string> & { leadSearchQuery: string };
 
