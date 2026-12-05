@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Types } from "mongoose";
 
+import { FunnelChart } from "@/components/dashboard/dashboard-charts";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOutreachSettings, sentTodayCount } from "@/lib/outreach";
@@ -71,6 +72,7 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
     { label: "Qualified+", value: qualified },
     { label: "Won", value: won },
   ];
+  const funnel = steps.map((step, i) => ({ ...step, rate: i === 0 ? "" : pct(step.value, steps[i - 1].value) }));
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -141,19 +143,10 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
       <Card>
         <CardHeader>
           <CardTitle>Outreach Funnel</CardTitle>
-          <CardDescription>This project, all time. Percent is of the previous step.</CardDescription>
+          <CardDescription>This project, all time. Percent is the share of the previous step.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {steps.map((step, i) => (
-            <div key={step.label} className="flex items-center gap-3">
-              <div className="w-24 text-sm text-muted-foreground">{step.label}</div>
-              <div className="h-2 flex-1 rounded-full bg-muted">
-                <div className="h-2 rounded-full bg-primary" style={{ width: `${found ? (step.value / found) * 100 : 0}%` }} />
-              </div>
-              <div className="w-10 text-right text-sm font-medium tabular-nums">{step.value}</div>
-              <div className="w-12 text-right text-xs text-muted-foreground">{i === 0 ? "" : pct(step.value, steps[i - 1].value)}</div>
-            </div>
-          ))}
+        <CardContent>
+          <FunnelChart data={funnel} />
         </CardContent>
       </Card>
 
