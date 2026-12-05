@@ -56,7 +56,7 @@ export function ReplyAssistant({ leadId, canSend, isDemo }: { leadId: string; ca
           Reply assistant
         </CardTitle>
         <CardDescription>
-          AI drafts your answer using your pricing and booking link (Projects → Edit). Review it, then send. It goes out in the
+          AI drafts your answer using your pricing and booking link (Settings → Reply assistant). Review it, then send. It goes out in the
           same email thread.
         </CardDescription>
       </CardHeader>
