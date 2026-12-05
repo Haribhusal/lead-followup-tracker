@@ -10,7 +10,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
-import { leadStatusTone, scoreTone, sentimentTone, tone } from "@/lib/ui-tones";
+import { emailStatusTone, leadStatusTone, scoreTone, sentimentTone, tone } from "@/lib/ui-tones";
+import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
 import { Note } from "@/models/Note";
@@ -34,10 +35,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   }
   const projectId = await getActiveProjectId();
 
-  const [lead, notes, followups] = await Promise.all([
+  const [lead, notes, followups, emails] = await Promise.all([
     Lead.findOne({ _id: id, projectId }).populate("sourceId", "name type description").lean(),
     Note.find({ leadId: id }).sort({ createdAt: -1 }).lean(),
     Followup.find({ leadId: id }).sort({ date: -1 }).lean(),
+    ColdEmail.find({ leadId: id, projectId, status: { $ne: "discarded" } }).sort({ step: -1, createdAt: -1 }).lean(),
   ]);
 
   if (!lead) {
@@ -133,6 +135,41 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                 {item.notes ? <p className="mt-1 text-muted-foreground">{String(item.notes)}</p> : null}
               </div>
             ))}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Emails</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {emails.length === 0 ? <p className="text-sm text-muted-foreground">No emails for this lead yet.</p> : null}
+            {emails.map((email) => {
+              const when = email.sentAt || email.scheduledFor || email.createdAt;
+              const whenLabel = email.sentAt ? "Sent" : email.scheduledFor ? "Scheduled" : "Created";
+              return (
+                <details key={String(email._id)} className="rounded-lg border bg-muted/40 p-3 text-sm">
+                  <summary className="cursor-pointer list-none">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-medium">
+                        {email.step ? `Follow-up ${Number(email.step)}` : "First email"}
+                        <span className="font-normal text-muted-foreground"> · {String(email.subject)}</span>
+                      </p>
+                      <Badge variant="outline" className={emailStatusTone(String(email.status))}>
+                        {String(email.status)}
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground">
+                      {whenLabel} {when ? new Date(when as Date).toLocaleString() : "-"}
+                    </p>
+                  </summary>
+                  <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
+                    {email.body ? String(email.body) : "Written by AI when it falls due."}
+                  </p>
+                  {email.error ? <p className="mt-2 text-destructive">{String(email.error)}</p> : null}
+                </details>
+              );
+            })}
           </CardContent>
         </Card>
 
