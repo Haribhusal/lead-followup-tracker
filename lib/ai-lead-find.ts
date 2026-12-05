@@ -1,3 +1,4 @@
+import type Anthropic from "@anthropic-ai/sdk";
 import { Types } from "mongoose";
 import { z } from "zod";
 
@@ -63,6 +64,32 @@ function renderSummaryEmailHtml(leads: Array<z.infer<typeof foundLeadSchema>>, q
     </div>`;
 }
 
+// Web search runs in a server-side loop. If that loop hits its iteration limit the API stops with
+// stop_reason "pause_turn" before Claude has written the JSON. Send the paused reply back unchanged
+// (no extra user message) and the server picks up where it left off.
+const MAX_PAUSE_RESUMES = 5;
+
+async function runLeadSearch(prompt: string): Promise<Anthropic.Message> {
+  const anthropic = getAnthropicClient();
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: prompt }];
+  const request = {
+    model: CLAUDE_MODEL,
+    max_tokens: 16000,
+    tools: [{ type: "web_search_20250305" as const, name: "web_search" as const, max_uses: 6 }],
+  };
+
+  let message = await anthropic.messages.create({ ...request, messages });
+  for (let resumes = 0; message.stop_reason === "pause_turn"; resumes += 1) {
+    if (resumes >= MAX_PAUSE_RESUMES) {
+      throw new Error(`AI lead search was still paused after ${MAX_PAUSE_RESUMES} resumes`);
+    }
+    console.log(`[ai-lead-find] search paused, resuming (${resumes + 1}/${MAX_PAUSE_RESUMES})`);
+    messages.push({ role: "assistant", content: message.content });
+    message = await anthropic.messages.create({ ...request, messages });
+  }
+  return message;
+}
+
 export type AiLeadFindResult = {
   leads: Awaited<ReturnType<typeof Lead.insertMany>>;
   coldEmailsDrafted: number;
@@ -85,15 +112,7 @@ export async function findLeadsWithAi(options: {
   const projectId = new Types.ObjectId(project.id);
   const signer = project.senderName || project.businessName;
 
-  const anthropic = getAnthropicClient();
-  const message = await anthropic.messages.create({
-    model: CLAUDE_MODEL,
-    max_tokens: 16000,
-    tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 6 }],
-    messages: [
-      {
-        role: "user",
-        content: `You are a B2B lead researcher and outreach copywriter working on behalf of this business:
+  const prompt = `You are a B2B lead researcher and outreach copywriter working on behalf of this business:
 
 ${buildSenderProfile(project)}
 
@@ -127,13 +146,15 @@ of exactly this shape, and nothing else after it:
 [
   { "name": "", "company": "", "industry": "", "website": "", "email": "", "phone": "", "location": "", "notes": "", "coldEmailSubject": "", "coldEmailBody": "", "score": 7, "scoreReason": "" }
 ]
-\`\`\``,
-      },
-    ],
-  });
+\`\`\``;
+
+  const message = await runLeadSearch(prompt);
 
   if (message.stop_reason === "max_tokens") {
     console.warn("[ai-lead-find] reply hit max_tokens; keeping the complete leads it wrote");
+  }
+  if (message.stop_reason === "refusal") {
+    throw new Error("AI declined this lead search; try rewording the search criteria");
   }
 
   const foundLeads = foundLeadsSchema.parse(extractJson(responseText(message)));

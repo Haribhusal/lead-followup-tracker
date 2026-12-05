@@ -40,6 +40,12 @@ App runs on `http://localhost:3000`.
 - `GOOGLE_CLIENT_ID` (optional)
 - `GOOGLE_CLIENT_SECRET` (optional)
 
+## Daily AI lead search
+- `instrumentation.ts` schedules the job with node-cron on the long-running `next start` server
+  (`AI_OUTREACH_CRON`, default `0 8 * * *` in the server's time zone).
+- A project that already ran in the last 20 hours is skipped, so a repeated trigger (for example two app
+  instances) never sends a second batch of emails.
+
 ## Key Routes
 - `/login`, `/register`
 - `/dashboard`
