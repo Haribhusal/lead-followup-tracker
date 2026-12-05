@@ -64,8 +64,11 @@ export default async function ProjectsPage() {
                   <div className="flex min-w-0 items-center gap-2">
                     <CardTitle className="truncate">{project.businessName}</CardTitle>
                     {isActive ? <Badge variant="outline" className={tone("primary")}>Current</Badge> : null}
+                    {project.isDemo ? <Badge variant="outline" className={tone("warning")}>Demo</Badge> : null}
                   </div>
-                  <ProjectStatusSwitch projectId={project.id} disabled={project.disabled} canEdit={canEdit} />
+                  {project.isDemo ? null : (
+                    <ProjectStatusSwitch projectId={project.id} disabled={project.disabled} canEdit={canEdit} />
+                  )}
                 </div>
                 <CardDescription className="truncate">{project.website || project.companyName || "No website"}</CardDescription>
               </CardHeader>

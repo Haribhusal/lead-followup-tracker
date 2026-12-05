@@ -25,7 +25,10 @@ const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whol
 export async function OutreachOverview({ projectId }: { projectId: Types.ObjectId }) {
   const { endOfToday, startOfToday, weekAgo } = timeWindow();
 
-  const activeProjects = await Project.find({ disabled: { $ne: true } }).select("_id businessName").lean();
+  // Active projects, plus the one being viewed (even if disabled, e.g. the demo project).
+  const activeProjects = await Project.find({ $or: [{ disabled: { $ne: true } }, { _id: projectId }] })
+    .select("_id businessName")
+    .lean();
   const activeIds = activeProjects.map((p) => p._id);
   const projectName = new Map(activeProjects.map((p) => [String(p._id), String(p.businessName)]));
 
@@ -80,7 +83,7 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
         <CardHeader>
           <CardTitle>Today</CardTitle>
           <CardDescription>
-            Replies and follow-ups across all active projects. This project: {sentToday}/{settings.dailySendLimit} emails sent
+            Replies and follow-ups across active projects and this one. This project: {sentToday}/{settings.dailySendLimit} emails sent
             today, {scheduledToday} more scheduled.
           </CardDescription>
         </CardHeader>

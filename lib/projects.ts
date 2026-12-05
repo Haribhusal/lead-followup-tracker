@@ -96,7 +96,7 @@ export function ensureProjects() {
 }
 
 export function toProjectProfile(doc: Record<string, unknown>): ProjectProfile {
-  const profile = { id: String(doc._id), disabled: doc.disabled === true } as ProjectProfile;
+  const profile = { id: String(doc._id), disabled: doc.disabled === true, isDemo: doc.isDemo === true } as ProjectProfile;
   for (const field of PROJECT_FIELDS) {
     profile[field] = typeof doc[field] === "string" ? (doc[field] as string) : "";
   }

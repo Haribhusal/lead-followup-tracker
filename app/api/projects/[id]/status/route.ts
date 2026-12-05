@@ -25,6 +25,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   await connectToDatabase();
+  if (!parsed.data.disabled && (await Project.collection.findOne({ _id: new Types.ObjectId(id), isDemo: true }))) {
+    return NextResponse.json({ success: false, message: "The demo project holds sample data and can't be activated" }, { status: 400 });
+  }
   const project = await Project.findByIdAndUpdate(id, { $set: { disabled: parsed.data.disabled } }, { returnDocument: "after" }).lean();
   if (!project) {
     return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
