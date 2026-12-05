@@ -31,6 +31,7 @@ export function AiLeadFinder({ canUse }: AiLeadFinderProps) {
   const [results, setResults] = useState<FoundLead[] | null>(null);
   const [emailed, setEmailed] = useState<boolean | null>(null);
   const [coldEmailsSent, setColdEmailsSent] = useState(0);
+  const [coldEmailsDrafted, setColdEmailsDrafted] = useState(0);
 
   async function handleFindLeads(e: React.FormEvent) {
     e.preventDefault();
@@ -58,6 +59,7 @@ export function AiLeadFinder({ canUse }: AiLeadFinderProps) {
       setResults(payload.data as FoundLead[]);
       setEmailed(Boolean(payload.emailed));
       setColdEmailsSent(Number(payload.coldEmailsSent) || 0);
+      setColdEmailsDrafted(Number(payload.coldEmailsDrafted) || 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI lead search failed");
     } finally {
@@ -113,8 +115,10 @@ export function AiLeadFinder({ canUse }: AiLeadFinderProps) {
         {results ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Found {results.length} lead{results.length === 1 ? "" : "s"}. Sent {coldEmailsSent} cold email
-              {coldEmailsSent === 1 ? "" : "s"}.{" "}
+              Found {results.length} lead{results.length === 1 ? "" : "s"}.{" "}
+              {coldEmailsSent > 0
+                ? `Sent ${coldEmailsSent} cold email${coldEmailsSent === 1 ? "" : "s"}. `
+                : `Saved ${coldEmailsDrafted} cold email draft${coldEmailsDrafted === 1 ? "" : "s"} for review on the Cold Emails page. `}
               {emailed ? "Emailed you a summary." : "Could not send the email summary."}
             </p>
             <div className="overflow-x-auto rounded-xl border">

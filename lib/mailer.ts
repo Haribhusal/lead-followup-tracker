@@ -40,6 +40,7 @@ export async function sendMail(options: {
   text?: string;
   fromName?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
 }) {
   const address = process.env.GMAIL_USER as string;
   const name = options.fromName?.replace(/["\r\n<>]/g, "").trim();
@@ -50,5 +51,6 @@ export async function sendMail(options: {
     subject: options.subject.replace(/[\r\n]/g, " "),
     html: options.html,
     text: options.text,
+    headers: options.headers,
   });
 }

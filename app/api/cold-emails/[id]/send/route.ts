@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUser } from "@/lib/api-auth";
-import { plainTextToHtml, sendMail } from "@/lib/mailer";
+import { sendColdEmail } from "@/lib/cold-email";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProject } from "@/lib/projects";
 import { ColdEmail } from "@/models/ColdEmail";
@@ -25,14 +25,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   try {
-    await sendMail({
+    const result = await sendColdEmail({
       to: draft.to,
       subject: draft.subject,
-      html: plainTextToHtml(draft.body),
-      text: draft.body,
+      body: draft.body,
       fromName: project.senderName || project.businessName,
       replyTo: project.email,
     });
+    if (result.status === "suppressed") {
+      draft.status = "suppressed";
+      await draft.save();
+      return NextResponse.json(
+        { success: false, message: "This address has unsubscribed or is on the suppression list, so it was not sent." },
+        { status: 409 },
+      );
+    }
     draft.status = "sent";
     draft.sentAt = new Date();
     await draft.save();

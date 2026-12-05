@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       data: result.leads,
       coldEmailsDrafted: result.coldEmailsDrafted,
       coldEmailsSent: result.coldEmailsSent,
+      coldEmailsSuppressed: result.coldEmailsSuppressed,
       emailed: result.emailed,
       emailError: result.emailError,
     });

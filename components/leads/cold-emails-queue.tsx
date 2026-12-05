@@ -14,7 +14,7 @@ type ColdEmailDraft = {
   to: string;
   subject: string;
   body: string;
-  status: "pending" | "sent" | "discarded" | "failed";
+  status: "pending" | "sent" | "discarded" | "failed" | "suppressed";
   sentAt?: string;
   createdAt?: string;
   error?: string;
