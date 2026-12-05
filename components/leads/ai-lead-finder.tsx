@@ -113,8 +113,10 @@ export function AiLeadFinder({ canUse }: AiLeadFinderProps) {
         {results ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Found {results.length} lead{results.length === 1 ? "" : "s"}. Sent {coldEmailsSent} cold email
-              {coldEmailsSent === 1 ? "" : "s"}.{" "}
+              Found {results.length} lead{results.length === 1 ? "" : "s"}.{" "}
+              {coldEmailsSent
+                ? `Queued ${coldEmailsSent} cold email${coldEmailsSent === 1 ? "" : "s"} to send within your daily limit.`
+                : "Cold email drafts are waiting for your review in Cold Emails."}{" "}
               {emailed ? "Emailed you a summary." : "Could not send the email summary."}
             </p>
             <div className="overflow-x-auto rounded-xl border">

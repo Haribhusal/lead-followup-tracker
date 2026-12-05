@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OutreachOverview } from "@/components/dashboard/outreach-overview";
 import { AiLeadFinder } from "@/components/leads/ai-lead-finder";
 import { LeadCarousel } from "@/components/leads/lead-carousel";
 import { UsersManagement } from "@/components/users/users-management";
@@ -57,6 +58,8 @@ export default async function DashboardPage() {
           { title: "Lead Sources", value: String(sources) },
         ]}
       />
+
+      <OutreachOverview projectId={projectId} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

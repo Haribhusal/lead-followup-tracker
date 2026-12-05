@@ -25,6 +25,11 @@ const LeadSchema = new Schema(
       default: "unknown",
       index: true,
     },
+    score: { type: Number, min: 1, max: 10, index: true }, // AI fit score
+    scoreReason: { type: String },
+    lastContactedAt: { type: Date },
+    repliedAt: { type: Date, index: true },
+    replySnippet: { type: String },
   },
   { timestamps: true },
 );

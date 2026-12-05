@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { LeadTable } from "@/components/leads/lead-table";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
@@ -85,6 +85,10 @@ export default async function LeadsPage() {
       category: industry,
       rating: typeof totalScore === "number" ? totalScore.toFixed(1) : undefined,
       reviewsCount: typeof reviewsCount === "number" ? String(reviewsCount) : undefined,
+      score: typeof lead.score === "number" ? lead.score : undefined,
+      scoreReason: lead.scoreReason ? String(lead.scoreReason) : undefined,
+      repliedAt: lead.repliedAt ? new Date(lead.repliedAt).toLocaleDateString() : undefined,
+      replySnippet: lead.replySnippet ? String(lead.replySnippet) : undefined,
       location,
       website,
       status: String(lead.status || "new"),
@@ -102,14 +106,21 @@ export default async function LeadsPage() {
   return (
     <main className="space-y-4">
       <Card>
-        <CardContent className="flex items-center justify-between">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>Leads</CardTitle>
             <CardDescription className="mt-1">Search and review your imported leads.</CardDescription>
           </div>
-          <Link href="/import">
-            <Button>Import Leads</Button>
-          </Link>
+          <div className="flex gap-2">
+            {/* Plain link, not <Link>: the browser downloads the CSV the route returns. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/api/leads/export" className={buttonVariants({ variant: "secondary" })}>
+              Export CSV
+            </a>
+            <Link href="/import">
+              <Button>Import Leads</Button>
+            </Link>
+          </div>
         </CardContent>
       </Card>
 

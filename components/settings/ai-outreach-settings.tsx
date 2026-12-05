@@ -15,7 +15,12 @@ export function AiOutreachSettingsCard() {
   const [enabled, setEnabled] = useState(false);
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(5);
-  const [autoSendColdEmails, setAutoSendColdEmails] = useState(true);
+  const [autoSendColdEmails, setAutoSendColdEmails] = useState(false);
+  const [dailySendLimit, setDailySendLimit] = useState(30);
+  const [minutesBetweenSends, setMinutesBetweenSends] = useState(3);
+  const [followupsEnabled, setFollowupsEnabled] = useState(true);
+  const [followupDelayDays, setFollowupDelayDays] = useState(3);
+  const [maxFollowups, setMaxFollowups] = useState(2);
   const [lastRunAt, setLastRunAt] = useState<string | undefined>();
   const [message, setMessage] = useState("");
 
@@ -27,7 +32,12 @@ export function AiOutreachSettingsCard() {
           setEnabled(Boolean(payload.data.enabled));
           setQuery(payload.data.query || "");
           setCount(payload.data.count || 5);
-          setAutoSendColdEmails(payload.data.autoSendColdEmails ?? true);
+          setAutoSendColdEmails(payload.data.autoSendColdEmails ?? false);
+          setDailySendLimit(payload.data.dailySendLimit ?? 30);
+          setMinutesBetweenSends(payload.data.minutesBetweenSends ?? 3);
+          setFollowupsEnabled(payload.data.followupsEnabled ?? true);
+          setFollowupDelayDays(payload.data.followupDelayDays ?? 3);
+          setMaxFollowups(payload.data.maxFollowups ?? 2);
           setLastRunAt(payload.data.lastRunAt);
         }
       })
@@ -41,7 +51,17 @@ export function AiOutreachSettingsCard() {
       const res = await fetch("/api/settings/ai-outreach", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled, query, count, autoSendColdEmails }),
+        body: JSON.stringify({
+          enabled,
+          query,
+          count,
+          autoSendColdEmails,
+          dailySendLimit,
+          minutesBetweenSends,
+          followupsEnabled,
+          followupDelayDays,
+          maxFollowups,
+        }),
       });
       const payload = await res.json();
       if (!res.ok) {
@@ -72,7 +92,8 @@ export function AiOutreachSettingsCard() {
         <CardTitle>AI Outreach (daily)</CardTitle>
         <CardDescription>
           When enabled, the app searches for new leads once a day using the query below, saves them, and drafts
-          personalized cold emails. With auto-send on, those emails go out immediately — no review step.
+          personalized cold emails. With auto-send on, they are queued and sent automatically within your daily limit,
+          spaced apart; with it off they wait in Cold Emails for your review.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -84,6 +105,31 @@ export function AiOutreachSettingsCard() {
         <div className="flex items-center gap-2">
           <Switch id="ai-outreach-autosend" checked={autoSendColdEmails} onCheckedChange={setAutoSendColdEmails} />
           <Label htmlFor="ai-outreach-autosend">Auto-send cold emails (off = save as pending drafts for review instead)</Label>
+        </div>
+
+        <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
+          <NumberField id="daily-limit" label="Max emails per day" value={dailySendLimit} min={1} max={500} onChange={setDailySendLimit} />
+          <NumberField
+            id="spacing"
+            label="Minutes between emails"
+            value={minutesBetweenSends}
+            min={0}
+            max={120}
+            onChange={setMinutesBetweenSends}
+          />
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <Switch id="followups-enabled" checked={followupsEnabled} onCheckedChange={setFollowupsEnabled} />
+            <Label htmlFor="followups-enabled">Send AI follow-ups when there&apos;s no reply (stops as soon as they reply)</Label>
+          </div>
+          <NumberField
+            id="followup-delay"
+            label="Days before each follow-up"
+            value={followupDelayDays}
+            min={1}
+            max={30}
+            onChange={setFollowupDelayDays}
+          />
+          <NumberField id="max-followups" label="Follow-ups per lead" value={maxFollowups} min={0} max={5} onChange={setMaxFollowups} />
         </div>
 
         <div className="space-y-2">
@@ -119,5 +165,38 @@ export function AiOutreachSettingsCard() {
         {lastRunAt ? <p className="text-xs text-muted-foreground">Last run: {new Date(lastRunAt).toLocaleString()}</p> : null}
       </CardContent>
     </Card>
+  );
+}
+
+function NumberField({
+  id,
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Label htmlFor={id} className="text-muted-foreground">
+        {label}
+      </Label>
+      <Input
+        id={id}
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))}
+        className="w-20"
+      />
+    </div>
   );
 }

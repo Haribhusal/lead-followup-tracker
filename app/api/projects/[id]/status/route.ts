@@ -25,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   await connectToDatabase();
-  const project = await Project.findByIdAndUpdate(id, { $set: { disabled: parsed.data.disabled } }, { new: true }).lean();
+  const project = await Project.findByIdAndUpdate(id, { $set: { disabled: parsed.data.disabled } }, { returnDocument: "after" }).lean();
   if (!project) {
     return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
   }

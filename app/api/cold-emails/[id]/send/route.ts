@@ -2,8 +2,8 @@ import { Types } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUser } from "@/lib/api-auth";
-import { plainTextToHtml, sendMail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
+import { deliverColdEmail } from "@/lib/outreach";
 import { getActiveProject } from "@/lib/projects";
 import { ColdEmail } from "@/models/ColdEmail";
 
@@ -19,35 +19,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   await connectToDatabase();
   const project = await getActiveProject();
-  if (project.disabled) {
-    return NextResponse.json(
-      { success: false, message: `"${project.businessName}" is disabled. Turn it on in Projects to send emails.` },
-      { status: 409 },
-    );
-  }
-  const draft = await ColdEmail.findOne({ _id: id, projectId: project.id, status: "pending" });
+  const draft = await ColdEmail.findOne({ _id: id, projectId: project.id, status: { $in: ["pending", "queued"] } }).select("_id");
   if (!draft) {
     return NextResponse.json({ success: false, message: "Draft not found or already sent" }, { status: 404 });
   }
 
-  try {
-    await sendMail({
-      to: draft.to,
-      subject: draft.subject,
-      html: plainTextToHtml(draft.body),
-      text: draft.body,
-      fromName: project.senderName || project.businessName,
-      replyTo: project.email,
-    });
-    draft.status = "sent";
-    draft.sentAt = new Date();
-    await draft.save();
-  } catch (error) {
-    draft.status = "failed";
-    draft.error = error instanceof Error ? error.message : "Failed to send email";
-    await draft.save();
-    return NextResponse.json({ success: false, message: draft.error }, { status: 502 });
+  // Applies the project status, do-not-contact list, mail-server check and daily send limit.
+  const result = await deliverColdEmail(draft._id);
+  if (!result.ok) {
+    return NextResponse.json({ success: false, message: result.message }, { status: 409 });
   }
-
-  return NextResponse.json({ success: true, data: draft });
+  return NextResponse.json({ success: true, data: await ColdEmail.findById(draft._id).lean() });
 }

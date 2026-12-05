@@ -68,9 +68,26 @@ async function migrateLegacyData() {
   }
 }
 
+// Leads emailed before lastContactedAt existed: take the date from their latest sent cold email.
+async function backfillLastContacted() {
+  const sent = await ColdEmail.aggregate([
+    { $match: { status: "sent" } },
+    { $group: { _id: "$leadId", at: { $max: "$sentAt" } } },
+  ]);
+  if (!sent.length) return;
+  await Lead.bulkWrite(
+    sent.map((row) => ({
+      updateOne: {
+        filter: { _id: row._id, lastContactedAt: { $exists: false } },
+        update: { $set: { lastContactedAt: row.at || new Date() } },
+      },
+    })),
+  );
+}
+
 export function ensureProjects() {
   if (!globalThis.__projectsReady) {
-    globalThis.__projectsReady = migrateLegacyData().catch((error) => {
+    globalThis.__projectsReady = migrateLegacyData().then(backfillLastContacted).catch((error) => {
       globalThis.__projectsReady = undefined;
       throw error;
     });

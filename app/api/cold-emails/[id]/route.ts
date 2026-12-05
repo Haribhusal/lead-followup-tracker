@@ -10,7 +10,8 @@ import { ColdEmail } from "@/models/ColdEmail";
 const updateSchema = z.object({
   subject: z.string().min(1).optional(),
   body: z.string().min(1).optional(),
-  status: z.enum(["pending", "discarded"]).optional(),
+  // queued = approve: the outreach worker sends it with the daily cap and spacing applied.
+  status: z.enum(["pending", "queued", "discarded"]).optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +32,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   await connectToDatabase();
   const projectId = await getActiveProjectId();
-  const draft = await ColdEmail.findOneAndUpdate({ _id: id, projectId, status: "pending" }, parsed.data, { new: true });
+  const update: Record<string, unknown> = { ...parsed.data };
+  if (parsed.data.status === "queued") {
+    update.scheduledFor = new Date();
+  }
+  const draft = await ColdEmail.findOneAndUpdate(
+    { _id: id, projectId, status: { $in: ["pending", "queued"] } },
+    update,
+    { new: true },
+  );
   if (!draft) {
     return NextResponse.json({ success: false, message: "Draft not found or already sent" }, { status: 404 });
   }
