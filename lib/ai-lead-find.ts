@@ -2,13 +2,15 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { CLAUDE_MODEL, extractJson, getAnthropicClient, responseText } from "@/lib/anthropic";
-import { escapeHtml, plainTextToHtml, sendMail } from "@/lib/mailer";
+import { escapeHtml, sendMail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
+import { normalizeEmail } from "@/lib/outreach";
 import { buildSenderProfile, type ProjectProfile } from "@/lib/project-fields";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Lead } from "@/models/Lead";
 import { Source } from "@/models/Source";
+import { Suppression } from "@/models/Suppression";
 
 const foundLeadSchema = z.object({
   name: z.string(),
@@ -21,6 +23,8 @@ const foundLeadSchema = z.object({
   notes: z.string().optional().default(""),
   coldEmailSubject: z.string().optional().default(""),
   coldEmailBody: z.string().optional().default(""),
+  score: z.coerce.number().optional(),
+  scoreReason: z.string().optional().default(""),
 });
 
 const foundLeadsSchema = z.array(foundLeadSchema);
@@ -75,6 +79,9 @@ export async function findLeadsWithAi(options: {
   notifyEmail?: string;
 }): Promise<AiLeadFindResult> {
   const { project, query, count, requestedByUserId, notifyEmail } = options;
+  if (project.disabled) {
+    throw new Error(`"${project.businessName}" is disabled. Turn it on in Projects to find leads and send emails.`);
+  }
   const projectId = new Types.ObjectId(project.id);
   const signer = project.senderName || project.businessName;
 
@@ -100,19 +107,25 @@ company name, industry, website, public contact email, public phone number, and 
 Do not invent details — if something isn't publicly available, leave it as an empty string. In "notes",
 briefly say why this lead fits the criteria and where the information came from.
 
-If (and only if) you found a public email for the lead, also write a short, specific, non-spammy cold
-outreach email FROM the business above TO this lead: reference something concrete and real about
-their business/website/industry, explain one relevant way the business's products or services could help, and
-end with a low-pressure call to action. Sign it as ${signer}${project.signature ? " using the email signature from the profile" : " with the contact email and website from the profile"}.
+If (and only if) you found a public email for the lead, also write a short, warm, personal email
+FROM the business above TO this lead. It must read like a genuine note from one person to another, not a sales
+template: open with something concrete and real you noticed about their business/website/industry (a sincere
+compliment or observation), mention one specific way the business's products or services could help them, and end
+with a friendly, no-pressure question. Avoid hype, buzzwords and generic phrases like "I hope this email finds you
+well" or "I came across your company". Sign it as ${signer}${project.signature ? " using the email signature from the profile" : " with the contact email and website from the profile"}.
 Keep it under 150 words. Put the subject line in "coldEmailSubject" and the full email body (plain text, not HTML)
 in "coldEmailBody". If no email was found for a lead, leave both of those fields as empty strings.
+Do not add an unsubscribe line — the app appends one automatically.
+
+Rate each lead's fit for this business from 1 (poor) to 10 (excellent) in "score", based on how well they match
+the criteria and how likely they are to need these services, with a one-sentence reason in "scoreReason".
 
 When you are done researching, respond with ONLY a single fenced json code block containing a JSON array
 of exactly this shape, and nothing else after it:
 
 \`\`\`json
 [
-  { "name": "", "company": "", "industry": "", "website": "", "email": "", "phone": "", "location": "", "notes": "", "coldEmailSubject": "", "coldEmailBody": "" }
+  { "name": "", "company": "", "industry": "", "website": "", "email": "", "phone": "", "location": "", "notes": "", "coldEmailSubject": "", "coldEmailBody": "", "score": 7, "scoreReason": "" }
 ]
 \`\`\``,
       },
@@ -137,20 +150,19 @@ of exactly this shape, and nothing else after it:
 
   const emailCandidates = usableLeads.map((l) => l.email.trim().toLowerCase()).filter(Boolean);
   const websiteCandidates = usableLeads.map((l) => l.website.trim()).filter(Boolean);
-  const existing =
-    emailCandidates.length || websiteCandidates.length
-      ? await Lead.find({
-          projectId,
-          $or: [
-            ...(emailCandidates.length ? [{ email: { $in: emailCandidates } }] : []),
-            ...(websiteCandidates.length ? [{ website: { $in: websiteCandidates } }] : []),
-          ],
-        })
-          .select("email website")
-          .lean()
-      : [];
-  const existingEmails = new Set(existing.map((l) => (typeof l.email === "string" ? l.email.toLowerCase() : "")));
-  const existingWebsites = new Set(existing.map((l) => (typeof l.website === "string" ? l.website : "")));
+  // Emails are checked across ALL projects (so two projects never cold-email the same person) and against the
+  // do-not-contact list; websites only within this project.
+  const emailRegexes = emailCandidates.map((e) => new RegExp(`^${e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"));
+  const [emailMatches, websiteMatches, suppressed] = await Promise.all([
+    emailRegexes.length ? Lead.find({ email: { $in: emailRegexes } }).select("email").lean() : [],
+    websiteCandidates.length ? Lead.find({ projectId, website: { $in: websiteCandidates } }).select("website").lean() : [],
+    emailCandidates.length ? Suppression.find({ email: { $in: emailCandidates } }).select("email").lean() : [],
+  ]);
+  const existingEmails = new Set([
+    ...emailMatches.map((l) => (typeof l.email === "string" ? normalizeEmail(l.email) : "")),
+    ...suppressed.map((s) => String(s.email)),
+  ]);
+  const existingWebsites = new Set(websiteMatches.map((l) => (typeof l.website === "string" ? l.website : "")));
 
   const freshLeads = usableLeads.filter((lead) => {
     const email = lead.email.trim().toLowerCase();
@@ -161,7 +173,7 @@ of exactly this shape, and nothing else after it:
   });
 
   if (freshLeads.length === 0) {
-    throw new Error("All AI-found leads already exist in this project");
+    throw new Error("All AI-found leads already exist (in this or another project) or are on the do-not-contact list");
   }
 
   const source = await getOrCreateAiSource(projectId, requestedByUserId);
@@ -188,6 +200,8 @@ of exactly this shape, and nothing else after it:
         },
         status: "new",
         sentiment: "unknown",
+        score: typeof lead.score === "number" && lead.score >= 1 ? Math.min(10, Math.round(lead.score)) : undefined,
+        scoreReason: lead.scoreReason || undefined,
       })),
       { ordered: false },
     );
@@ -197,10 +211,10 @@ of exactly this shape, and nothing else after it:
   }
 
   const outreachSettings = await AiOutreachSettings.findOne({ projectId });
-  const autoSend = outreachSettings?.autoSendColdEmails ?? true;
+  const autoSend = outreachSettings?.autoSendColdEmails ?? false;
 
   let coldEmailsDrafted = 0;
-  let coldEmailsSent = 0;
+  let coldEmailsQueued = 0;
   for (const doc of created) {
     const email = typeof doc.email === "string" ? doc.email.trim() : "";
     const customFields = doc.customFields as Record<string, unknown> | undefined;
@@ -213,29 +227,19 @@ of exactly this shape, and nothing else after it:
         ? customFields.coldEmailSubject.trim()
         : `A quick idea for ${doc.company || doc.name}`;
 
-    const draft = await ColdEmail.create({ projectId, leadId: doc._id, to: email, subject, body, status: "pending" });
+    // Auto-send queues the email; the outreach worker sends it with the daily cap and spacing applied.
+    await ColdEmail.create({
+      projectId,
+      leadId: doc._id,
+      to: email,
+      subject,
+      body,
+      step: 0,
+      status: autoSend ? "queued" : "pending",
+      scheduledFor: autoSend ? new Date() : undefined,
+    });
     coldEmailsDrafted += 1;
-
-    if (autoSend) {
-      try {
-        await sendMail({
-          to: email,
-          subject,
-          html: plainTextToHtml(body),
-          text: body,
-          fromName: signer,
-          replyTo: project.email,
-        });
-        draft.status = "sent";
-        draft.sentAt = new Date();
-        await draft.save();
-        coldEmailsSent += 1;
-      } catch (error) {
-        draft.status = "failed";
-        draft.error = error instanceof Error ? error.message : "Failed to send email";
-        await draft.save();
-      }
-    }
+    if (autoSend) coldEmailsQueued += 1;
   }
 
   let emailed = false;
@@ -245,7 +249,7 @@ of exactly this shape, and nothing else after it:
     try {
       await sendMail({
         to: recipient,
-        subject: `[${project.businessName}] ${freshLeads.length} new AI-found leads (${coldEmailsSent}/${coldEmailsDrafted} cold emails sent)`,
+        subject: `[${project.businessName}] ${freshLeads.length} new AI-found leads (${coldEmailsQueued}/${coldEmailsDrafted} emails queued to send)`,
         html: renderSummaryEmailHtml(freshLeads, query, project.businessName),
       });
       emailed = true;
@@ -255,5 +259,5 @@ of exactly this shape, and nothing else after it:
     }
   }
 
-  return { leads: created, coldEmailsDrafted, coldEmailsSent, emailed, emailError };
+  return { leads: created, coldEmailsDrafted, coldEmailsSent: coldEmailsQueued, emailed, emailError };
 }

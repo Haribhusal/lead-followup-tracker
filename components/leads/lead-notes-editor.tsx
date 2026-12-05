@@ -37,8 +37,8 @@ export function LeadNotesEditor({ leadId }: { leadId: string }) {
   }
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <EditorContent editor={editor} className="prose max-w-none min-h-[120px] rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-3 prose-p:text-[var(--text-muted)]" />
+    <div className="rounded-xl border bg-card p-4">
+      <EditorContent editor={editor} className="min-h-[120px] rounded-lg border bg-muted/40 p-3 text-sm [&_p]:my-1" />
       <div className="mt-3 flex justify-end">
         <Button onClick={saveNote} disabled={saving || !editor}>
           {saving ? "Saving..." : "Save Note"}

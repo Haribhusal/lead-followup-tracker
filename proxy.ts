@@ -21,6 +21,7 @@ export const config = {
     "/sources/:path*",
     "/import/:path*",
     "/settings/:path*",
+    "/emails/:path*",
     "/cold-emails/:path*",
     "/projects/:path*",
   ],
