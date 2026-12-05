@@ -16,6 +16,8 @@ const ProjectSchema = new Schema(
     uniqueSellingPoints: { type: String, default: "" },
     tone: { type: String, default: "" },
     signature: { type: String, default: "" },
+    bookingLink: { type: String, default: "" },
+    pricing: { type: String, default: "" },
     // A disabled project keeps its data but is skipped by AI lead finding and email sending.
     disabled: { type: Boolean, default: false },
     // Sample-data project created by demo mode (lib/demo.ts). Always disabled; deleted when demo mode is turned off.

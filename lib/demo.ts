@@ -44,6 +44,8 @@ const DEMO_PROJECT = {
   targetAudience: "Local small businesses with no website, an outdated website or poor Google visibility.",
   uniqueSellingPoints: "Launch in 2 weeks, fixed prices, mobile-first, local SEO included.",
   tone: "Warm, friendly and specific. No hype.",
+  bookingLink: "https://cal.pixelandpine.example/intro-call",
+  pricing: "Website refresh from $1,800. New website from $2,500. Local SEO setup $450. Care plan $59/month.",
   signature: "",
   disabled: true,
   isDemo: true,

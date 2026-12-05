@@ -55,6 +55,13 @@ const SECTIONS: Array<{ title: string; description: string; columns?: boolean; f
       { name: "senderName", label: "Sender name (signs the emails)", placeholder: "Jane Doe" },
       { name: "tone", label: "Email tone", placeholder: "Friendly, concise, no hard sell" },
       { name: "signature", label: "Email signature", multiline: true, placeholder: "Jane Doe\nFounder, Acme Studio\nhello@acme.com · acme.com" },
+      { name: "bookingLink", label: "Booking link (used in AI replies)", placeholder: "https://calendly.com/you/intro-call" },
+      {
+        name: "pricing",
+        label: "Pricing / rates (used in AI replies)",
+        multiline: true,
+        placeholder: "Websites from $1,500. SEO from $300/month. Care plan $49/month.",
+      },
       {
         name: "leadSearchQuery",
         label: "Who should the AI find leads for?",

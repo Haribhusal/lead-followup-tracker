@@ -16,6 +16,8 @@ const ColdEmailSchema = new Schema(
       default: "pending",
       index: true,
     },
+    // reply = an answer to the lead's reply (reply assistant); never followed up automatically.
+    kind: { type: String, enum: ["outreach", "reply"], default: "outreach" },
     step: { type: Number, default: 0 }, // 0 = first email, 1+ = follow-up number
     scheduledFor: { type: Date, index: true },
     messageId: { type: String, index: true },

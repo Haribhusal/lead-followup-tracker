@@ -175,8 +175,9 @@ export async function deliverColdEmail(draftId: Types.ObjectId | string): Promis
 
   const lead = await Lead.findById(draft.leadId);
   if (!lead) return skip("Lead was deleted");
-  if (draft.step > 0 && lead.repliedAt) return skip("Lead already replied");
-  if (["won", "lost"].includes(lead.status) && draft.step > 0) return skip(`Lead is ${lead.status}`);
+  const isReply = draft.kind === "reply";
+  if (!isReply && draft.step > 0 && lead.repliedAt) return skip("Lead already replied");
+  if (!isReply && ["won", "lost"].includes(lead.status) && draft.step > 0) return skip(`Lead is ${lead.status}`);
   if (await isSuppressed(draft.to)) return skip("Address is on the do-not-contact list");
 
   if (!(await hasMailServer(draft.to))) {
@@ -230,7 +231,7 @@ export async function deliverColdEmail(draftId: Types.ObjectId | string): Promis
   if (lead.status === "new") lead.status = "contacted";
   await lead.save();
 
-  if (settings.followupsEnabled && draft.step < settings.maxFollowups) {
+  if (!isReply && settings.followupsEnabled && draft.step < settings.maxFollowups) {
     const exists = await ColdEmail.exists({ leadId: draft.leadId, step: draft.step + 1 });
     if (!exists) {
       await ColdEmail.create({

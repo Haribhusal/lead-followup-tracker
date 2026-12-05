@@ -15,6 +15,8 @@ export const PROJECT_FIELDS = [
   "uniqueSellingPoints",
   "tone",
   "signature",
+  "bookingLink",
+  "pricing",
 ] as const;
 
 export type ProjectField = (typeof PROJECT_FIELDS)[number];
@@ -41,6 +43,8 @@ export const projectInputSchema = z.object({
   uniqueSellingPoints: long,
   tone: short,
   signature: long,
+  bookingLink: z.string().trim().max(500).optional().default(""),
+  pricing: long,
   leadSearchQuery: z.string().trim().max(2000).optional().default(""),
 });
 
@@ -76,6 +80,8 @@ export function buildSenderProfile(project: Record<ProjectField, string>) {
   add("Why choose us", project.uniqueSellingPoints);
   add("Tone for outreach", project.tone || "Professional, concise, specific to the recipient — not generic spam.");
   add("Email signature to use", project.signature);
+  add("Booking link (for calls)", project.bookingLink);
+  add("Pricing / rates", project.pricing);
 
   return lines.join("\n");
 }

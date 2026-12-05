@@ -835,7 +835,9 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                 ) : (
                   <div className="mt-1 space-y-2">
                     <p className="text-sm text-muted-foreground">
-                      {drawerLead.website ? "Not audited yet." : "No website to audit."}
+                      {drawerLead.website
+                        ? "Not audited yet."
+                        : "No website to audit."}
                     </p>
                     {drawerLead.website ? (
                       <Button
@@ -843,18 +845,28 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                         disabled={auditing}
                         onClick={async () => {
                           setAuditing(true);
-                          const res = await fetch(`/api/leads/${drawerLead._id}/audit`, { method: "POST" });
+                          const res = await fetch(
+                            `/api/leads/${drawerLead._id}/audit`,
+                            { method: "POST" },
+                          );
                           const payload = await res.json().catch(() => null);
                           setAuditing(false);
                           if (!res.ok || !payload?.data?.audit) {
-                            alert(payload?.message || "Could not audit the website");
+                            alert(
+                              payload?.message || "Could not audit the website",
+                            );
                             return;
                           }
-                          const audit = payload.data.audit as { score: number; issues: Array<{ title: string }> };
+                          const audit = payload.data.audit as {
+                            score: number;
+                            issues: Array<{ title: string }>;
+                          };
                           setDrawerLead({
                             ...drawerLead,
                             auditScore: audit.score,
-                            auditIssues: audit.issues.slice(0, 3).map((issue) => issue.title),
+                            auditIssues: audit.issues
+                              .slice(0, 3)
+                              .map((issue) => issue.title),
                             auditUrl: payload.data.reportUrl,
                           });
                           router.refresh();
@@ -876,7 +888,15 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                 </pre>
               </div>
 
-              <div className="px-4 pb-4">
+              <div className="flex flex-wrap gap-4 px-4 pb-4">
+                {drawerLead.repliedAt ? (
+                  <Link
+                    className="text-sm font-semibold text-primary underline-offset-2 hover:underline"
+                    href={`/leads/${drawerLead._id}`}
+                  >
+                    Reply with AI
+                  </Link>
+                ) : null}
                 <Link
                   className="text-sm font-semibold text-primary underline-offset-2 hover:underline"
                   href={`/leads/${drawerLead._id}`}

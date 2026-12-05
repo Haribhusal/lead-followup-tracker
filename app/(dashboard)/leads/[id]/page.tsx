@@ -8,12 +8,13 @@ import {
   type AuditSummary,
 } from "@/components/leads/lead-audit-card";
 import { LeadNotesEditor } from "@/components/leads/lead-notes-editor";
+import { ReplyAssistant } from "@/components/leads/reply-assistant";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
-import { getActiveProjectId } from "@/lib/projects";
+import { getActiveProject } from "@/lib/projects";
 import { leadStatusTone, scoreTone, sentimentTone, tone } from "@/lib/ui-tones";
 import { auditReportUrl, type WebsiteAudit } from "@/lib/website-audit";
 import { Followup } from "@/models/Followup";
@@ -43,7 +44,8 @@ export default async function LeadDetailPage({
   if (!Types.ObjectId.isValid(id)) {
     notFound();
   }
-  const projectId = await getActiveProjectId();
+  const activeProject = await getActiveProject();
+  const projectId = new Types.ObjectId(activeProject.id);
 
   const [lead, notes, followups] = await Promise.all([
     Lead.findOne({ _id: id, projectId })
@@ -243,6 +245,9 @@ export default async function LeadDetailPage({
         </div>
 
         <div className="space-y-3 lg:col-span-2">
+          {lead.repliedAt && lead.email ? (
+            <ReplyAssistant leadId={String(lead._id)} canSend={!activeProject.disabled} isDemo={activeProject.isDemo} />
+          ) : null}
           <h2 className="text-lg font-semibold tracking-tight">Notes</h2>
           <LeadNotesEditor leadId={String(lead._id)} />
           <div className="space-y-2">
