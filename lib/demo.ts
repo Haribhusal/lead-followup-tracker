@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 
 import { connectToDatabase } from "@/lib/mongodb";
+import { auditEmailSnippet, type AuditIssue, type WebsiteAudit } from "@/lib/website-audit";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
@@ -119,6 +120,43 @@ const NOTES = [
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24);
 
+// Sample findings for demo audits (the .example sites can't be fetched).
+const DEMO_ISSUES: AuditIssue[] = [
+  { id: "mobile", severity: "high", title: "Not set up for phones", detail: "The page has no mobile viewport, so on phones it shows tiny, zoomed-out text. Most local searches happen on phones." },
+  { id: "https", severity: "high", title: "Not secure (no HTTPS)", detail: 'Browsers mark the site "Not secure", which scares visitors away and hurts Google ranking.' },
+  { id: "speed", severity: "medium", title: "Slow to load (4.8s)", detail: "Over half of mobile visitors leave a page that takes more than 3 seconds to load." },
+  { id: "stale", severity: "medium", title: "Footer still says © 2019", detail: "An old copyright year makes the site look abandoned, so visitors wonder if you're still open." },
+  { id: "contact", severity: "medium", title: "No quick way to contact or book", detail: "There's no tap-to-call link, email link, contact form or booking button on the homepage." },
+  { id: "description", severity: "medium", title: "No search description", detail: "Without a meta description, Google shows random text from the page under your link." },
+  { id: "og", severity: "low", title: "No social sharing preview", detail: "Links shared on Facebook, WhatsApp or LinkedIn show up without an image or a proper title." },
+  { id: "schema", severity: "low", title: "No business info for Google", detail: "Structured data (opening hours, address, reviews) helps you stand out in local search results." },
+];
+const PASS_LABEL: Record<string, string> = {
+  mobile: "Mobile-friendly viewport",
+  https: "Secure connection (HTTPS)",
+  speed: "Fast first response",
+  stale: "Footer looks up to date",
+  contact: "Easy to contact or book",
+  description: "Meta description present",
+  og: "Social sharing preview",
+  schema: "Business info for Google (schema)",
+};
+const DEMO_PASSED = ["Main heading (H1) present", "Good page title", "Images have descriptions"];
+
+function demoAudit(website: string, random: () => number, at: Date): WebsiteAudit {
+  const issues = DEMO_ISSUES.filter(() => random() < 0.5);
+  const penalty = { high: 20, medium: 10, low: 5 };
+  return {
+    url: website,
+    reachable: true,
+    score: Math.max(0, 100 - issues.reduce((sum, i) => sum + penalty[i.severity], 0)),
+    loadMs: 900 + Math.floor(random() * 4000),
+    issues,
+    passed: [...DEMO_PASSED, ...DEMO_ISSUES.filter((i) => !issues.includes(i)).map((i) => PASS_LABEL[i.id])],
+    checkedAt: at,
+  };
+}
+
 function emailBody(seed: Seed) {
   return `Hi ${seed.name.split(" ")[0]},
 
@@ -220,6 +258,7 @@ export async function seedDemoProject(userId: string): Promise<string> {
         lastContactedAt: emailed ? contactedAt : undefined,
         repliedAt,
         replySnippet: repliedAt ? outcome?.[3] : undefined,
+        audit: demoAudit(`https://${slug(seed.company)}.example/`, random, createdAt),
         createdAt,
         updatedAt: repliedAt || createdAt,
       },
@@ -239,13 +278,14 @@ export async function seedDemoProject(userId: string): Promise<string> {
   leads.forEach((lead, i) => {
     const info = leadDocs[i];
     const subject = `A quick idea for ${info.seed.company}`;
+    const firstBody = [emailBody(info.seed), auditEmailSnippet(String(lead._id), lead.audit)].filter(Boolean).join("\n\n");
     if (info.emailed) {
       emails.push({
         projectId,
         leadId: lead._id,
         to: lead.email,
         subject,
-        body: emailBody(info.seed),
+        body: firstBody,
         status: "sent",
         step: 0,
         sentAt: info.contactedAt,
@@ -287,7 +327,7 @@ export async function seedDemoProject(userId: string): Promise<string> {
         leadId: lead._id,
         to: lead.email,
         subject,
-        body: emailBody(info.seed),
+        body: firstBody,
         status: "pending",
         step: 0,
         createdAt: lead.createdAt,

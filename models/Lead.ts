@@ -30,6 +30,7 @@ const LeadSchema = new Schema(
     lastContactedAt: { type: Date },
     repliedAt: { type: Date, index: true },
     replySnippet: { type: String },
+    audit: { type: Schema.Types.Mixed }, // WebsiteAudit from lib/website-audit.ts
   },
   { timestamps: true },
 );

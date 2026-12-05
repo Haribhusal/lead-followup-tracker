@@ -6,6 +6,7 @@ import { escapeHtml, sendMail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { normalizeEmail } from "@/lib/outreach";
 import { buildSenderProfile, type ProjectProfile } from "@/lib/project-fields";
+import { auditEmailSnippet, auditLead, type WebsiteAudit } from "@/lib/website-audit";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Lead } from "@/models/Lead";
@@ -213,12 +214,27 @@ of exactly this shape, and nothing else after it:
   const outreachSettings = await AiOutreachSettings.findOne({ projectId });
   const autoSend = outreachSettings?.autoSendColdEmails ?? false;
 
+  // Audit each new lead's website (rule-based, no AI tokens), a few at a time. Findings go into the email's P.S.
+  const audits = new Map<string, WebsiteAudit>();
+  const withSites = created.filter((doc) => typeof doc.website === "string" && doc.website.trim());
+  for (let i = 0; i < withSites.length; i += 4) {
+    await Promise.all(
+      withSites.slice(i, i + 4).map(async (doc) => {
+        const audit = await auditLead(String(doc._id), String(doc.website)).catch(() => null);
+        if (audit) audits.set(String(doc._id), audit);
+      }),
+    );
+  }
+
   let coldEmailsDrafted = 0;
   let coldEmailsQueued = 0;
   for (const doc of created) {
     const email = typeof doc.email === "string" ? doc.email.trim() : "";
     const customFields = doc.customFields as Record<string, unknown> | undefined;
-    const body = typeof customFields?.coldEmailBody === "string" ? customFields.coldEmailBody.trim() : "";
+    const draft = typeof customFields?.coldEmailBody === "string" ? customFields.coldEmailBody.trim() : "";
+    const audit = audits.get(String(doc._id));
+    const snippet = draft && audit ? auditEmailSnippet(String(doc._id), audit) : "";
+    const body = snippet ? `${draft}\n\n${snippet}` : draft;
     if (!email || !body) {
       continue;
     }
