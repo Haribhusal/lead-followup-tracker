@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Database, Download, FolderKanban, LayoutDashboard, Mail, Settings } from "lucide-react";
+import { BarChart3, Database, FolderKanban, LayoutDashboard, Mail, Settings } from "lucide-react";
 
 import { LogoutButton } from "@/components/logout-button";
 import { ProjectSwitcher, type SwitcherProject } from "@/components/project-switcher";
@@ -24,8 +24,7 @@ import {
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leads", label: "Leads", icon: BarChart3 },
-  { href: "/sources", label: "Sources", icon: Database },
-  { href: "/import", label: "Import", icon: Download },
+  { href: "/sources", label: "Sources & Import", icon: Database },
   { href: "/cold-emails", label: "Cold Emails", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

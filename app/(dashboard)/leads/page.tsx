@@ -117,7 +117,7 @@ export default async function LeadsPage() {
             <a href="/api/leads/export" className={buttonVariants({ variant: "secondary" })}>
               Export CSV
             </a>
-            <Link href="/import">
+            <Link href="/sources">
               <Button>Import Leads</Button>
             </Link>
           </div>
