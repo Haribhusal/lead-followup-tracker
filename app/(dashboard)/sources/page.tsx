@@ -21,7 +21,7 @@ export default async function SourcesPage() {
 
   return (
     <main className="space-y-6">
-      <PageHeader title="Sources & Import" description="Bring leads in from a file and see where every lead came from." />
+      <PageHeader title="Sources" description="Bring leads in from a file and see where every lead came from." />
 
       <Card id="import">
         <CardHeader>

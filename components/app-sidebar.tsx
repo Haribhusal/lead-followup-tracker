@@ -24,7 +24,7 @@ import {
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leads", label: "Leads", icon: BarChart3 },
-  { href: "/sources", label: "Sources & Import", icon: Database },
+  { href: "/sources", label: "Sources", icon: Database },
   { href: "/emails", label: "Emails", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
