@@ -2,9 +2,11 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { CLAUDE_MODEL, extractJson, getAnthropicClient, responseText } from "@/lib/anthropic";
-import { escapeHtml, plainTextToHtml, sendMail } from "@/lib/mailer";
+import { sendColdEmail } from "@/lib/cold-email";
+import { escapeHtml, sendMail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { buildSenderProfile, type ProjectProfile } from "@/lib/project-fields";
+import { filterSuppressed, normalizeEmail } from "@/lib/unsubscribe";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Lead } from "@/models/Lead";
@@ -63,6 +65,7 @@ export type AiLeadFindResult = {
   leads: Awaited<ReturnType<typeof Lead.insertMany>>;
   coldEmailsDrafted: number;
   coldEmailsSent: number;
+  coldEmailsSuppressed: number;
   emailed: boolean;
   emailError?: string;
 };
@@ -197,15 +200,25 @@ of exactly this shape, and nothing else after it:
   }
 
   const outreachSettings = await AiOutreachSettings.findOne({ projectId });
-  const autoSend = outreachSettings?.autoSendColdEmails ?? true;
+  // Drafts by default: nothing goes out unless auto-send was explicitly turned on.
+  const autoSend = outreachSettings?.autoSendColdEmails ?? false;
+  const suppressed = await filterSuppressed(
+    created.map((doc) => (typeof doc.email === "string" ? doc.email : "")),
+  );
 
   let coldEmailsDrafted = 0;
   let coldEmailsSent = 0;
+  let coldEmailsSuppressed = 0;
   for (const doc of created) {
     const email = typeof doc.email === "string" ? doc.email.trim() : "";
     const customFields = doc.customFields as Record<string, unknown> | undefined;
     const body = typeof customFields?.coldEmailBody === "string" ? customFields.coldEmailBody.trim() : "";
     if (!email || !body) {
+      continue;
+    }
+    if (suppressed.has(normalizeEmail(email))) {
+      // Unsubscribed or blocked address: keep the lead, but never draft or send to it.
+      coldEmailsSuppressed += 1;
       continue;
     }
     const subject =
@@ -218,18 +231,16 @@ of exactly this shape, and nothing else after it:
 
     if (autoSend) {
       try {
-        await sendMail({
-          to: email,
-          subject,
-          html: plainTextToHtml(body),
-          text: body,
-          fromName: signer,
-          replyTo: project.email,
-        });
-        draft.status = "sent";
-        draft.sentAt = new Date();
+        const result = await sendColdEmail({ to: email, subject, body, fromName: signer, replyTo: project.email });
+        if (result.status === "suppressed") {
+          draft.status = "suppressed";
+          coldEmailsSuppressed += 1;
+        } else {
+          draft.status = "sent";
+          draft.sentAt = new Date();
+          coldEmailsSent += 1;
+        }
         await draft.save();
-        coldEmailsSent += 1;
       } catch (error) {
         draft.status = "failed";
         draft.error = error instanceof Error ? error.message : "Failed to send email";
@@ -255,5 +266,5 @@ of exactly this shape, and nothing else after it:
     }
   }
 
-  return { leads: created, coldEmailsDrafted, coldEmailsSent, emailed, emailError };
+  return { leads: created, coldEmailsDrafted, coldEmailsSent, coldEmailsSuppressed, emailed, emailError };
 }

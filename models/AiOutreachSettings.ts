@@ -6,7 +6,7 @@ const AiOutreachSettingsSchema = new Schema(
     enabled: { type: Boolean, default: false },
     query: { type: String, default: "" },
     count: { type: Number, default: 5, min: 1, max: 20 },
-    autoSendColdEmails: { type: Boolean, default: true },
+    autoSendColdEmails: { type: Boolean, default: false },
     lastRunAt: { type: Date },
   },
   { timestamps: true },

@@ -15,7 +15,7 @@ export function AiOutreachSettingsCard() {
   const [enabled, setEnabled] = useState(false);
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(5);
-  const [autoSendColdEmails, setAutoSendColdEmails] = useState(true);
+  const [autoSendColdEmails, setAutoSendColdEmails] = useState(false);
   const [lastRunAt, setLastRunAt] = useState<string | undefined>();
   const [message, setMessage] = useState("");
 
@@ -27,7 +27,7 @@ export function AiOutreachSettingsCard() {
           setEnabled(Boolean(payload.data.enabled));
           setQuery(payload.data.query || "");
           setCount(payload.data.count || 5);
-          setAutoSendColdEmails(payload.data.autoSendColdEmails ?? true);
+          setAutoSendColdEmails(payload.data.autoSendColdEmails ?? false);
           setLastRunAt(payload.data.lastRunAt);
         }
       })
@@ -72,7 +72,9 @@ export function AiOutreachSettingsCard() {
         <CardTitle>AI Outreach (daily)</CardTitle>
         <CardDescription>
           When enabled, the app searches for new leads once a day using the query below, saves them, and drafts
-          personalized cold emails. With auto-send on, those emails go out immediately — no review step.
+          personalized cold emails as drafts for you to review on the Cold Emails page. Only turn on auto-send if you
+          want them to go out immediately with no review. Every cold email includes an unsubscribe link, and
+          addresses on the suppression list are never emailed.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

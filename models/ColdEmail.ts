@@ -7,7 +7,7 @@ const ColdEmailSchema = new Schema(
     to: { type: String, required: true },
     subject: { type: String, required: true },
     body: { type: String, required: true },
-    status: { type: String, enum: ["pending", "sent", "discarded", "failed"], default: "pending", index: true },
+    status: { type: String, enum: ["pending", "sent", "discarded", "failed", "suppressed"], default: "pending", index: true },
     sentAt: { type: Date },
     error: { type: String },
   },

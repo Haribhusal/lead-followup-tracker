@@ -43,6 +43,7 @@ export async function runDailyAiOutreach() {
         ran: true,
         leads: result.leads.length,
         coldEmailsSent: result.coldEmailsSent,
+        coldEmailsSuppressed: result.coldEmailsSuppressed,
       });
     } catch (error) {
       console.error(`[ai-outreach-job] ${project.businessName} failed:`, error);

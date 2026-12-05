@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 
 import { AiOutreachSettingsCard } from "@/components/settings/ai-outreach-settings";
+import { SuppressionListCard } from "@/components/settings/suppression-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authOptions } from "@/lib/auth";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions);
   const isAdmin = session?.user?.role === "admin";
+  const canManageOutreach = isAdmin || session?.user?.role === "manager";
 
   return (
     <main className="grid gap-4 md:grid-cols-2">
@@ -36,6 +38,12 @@ export default async function SettingsPage() {
       {isAdmin ? (
         <div className="md:col-span-2">
           <AiOutreachSettingsCard />
+        </div>
+      ) : null}
+
+      {canManageOutreach ? (
+        <div className="md:col-span-2">
+          <SuppressionListCard canRemove={isAdmin} />
         </div>
       ) : null}
     </main>

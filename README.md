@@ -39,6 +39,15 @@ App runs on `http://localhost:3000`.
 - `NEXTAUTH_SECRET`
 - `GOOGLE_CLIENT_ID` (optional)
 - `GOOGLE_CLIENT_SECRET` (optional)
+- `APP_URL` (optional; public URL used in unsubscribe links, defaults to `NEXTAUTH_URL`)
+- `UNSUBSCRIBE_SECRET` (optional; signs unsubscribe links, defaults to `NEXTAUTH_SECRET`)
+
+## Cold email safety
+- AI-found cold emails are saved as drafts by default. Auto-send is opt-in per project in Settings.
+- Every cold email has an unsubscribe link in the footer plus `List-Unsubscribe` / one-click headers.
+- Unsubscribes land on a global suppression list (Settings). Suppressed addresses are never drafted or sent to,
+  and any pending drafts to them are pulled from the queue.
+- Projects saved before this change keep their stored auto-send value; turn it off in Settings if it is on.
 
 ## Key Routes
 - `/login`, `/register`
