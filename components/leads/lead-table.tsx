@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { leadStatusTone, scoreTone, sentimentTone, tone } from "@/lib/ui-tones";
+import { cn } from "@/lib/utils";
 
 type LeadRow = {
   _id: string;
@@ -20,6 +22,10 @@ type LeadRow = {
   category?: string;
   rating?: string;
   reviewsCount?: string;
+  score?: number;
+  scoreReason?: string;
+  repliedAt?: string;
+  replySnippet?: string;
   location?: string;
   website?: string;
   status: string;
@@ -57,23 +63,6 @@ const WEBSITE_FILTER_LABELS: Record<string, string> = {
   none: "No Website",
 };
 
-const STATUS_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  new: "outline",
-  contacted: "secondary",
-  qualified: "secondary",
-  proposal: "default",
-  negotiation: "default",
-  won: "default",
-  lost: "destructive",
-};
-
-const SENTIMENT_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  positive: "default",
-  neutral: "secondary",
-  negative: "destructive",
-  unknown: "outline",
-};
-
 function isGoogleLink(url?: string) {
   if (!url) {
     return false;
@@ -97,7 +86,7 @@ function getWebsiteMeta(url?: string) {
   if (google) {
     return {
       label: "Google Listing",
-      toneClass: "text-amber-600",
+      toneClass: "text-warning-foreground",
       title: url,
     };
   }
@@ -107,13 +96,13 @@ function getWebsiteMeta(url?: string) {
     const host = parsed.hostname.replace(/^www\./i, "");
     return {
       label: host || "Real Website",
-      toneClass: "text-cyan-700",
+      toneClass: "text-info",
       title: url,
     };
   } catch {
     return {
       label: "Real Website",
-      toneClass: "text-cyan-700",
+      toneClass: "text-info",
       title: url,
     };
   }
@@ -124,6 +113,7 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
   const [contactFilter, setContactFilter] = useState<"all" | "has" | "none">("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sentimentFilter, setSentimentFilter] = useState<string>("all");
+  const [sortByFit, setSortByFit] = useState(false);
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [websiteFilter, setWebsiteFilter] = useState<"all" | "google" | "real" | "none">("all");
   const [followupFilter, setFollowupFilter] = useState<string>("all");
@@ -150,7 +140,7 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
 
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
-    return rows.filter((lead) => {
+    const matched = rows.filter((lead) => {
       const hasPhone = !!lead.phone?.trim();
       const websiteKind = getWebsiteKind(lead.website);
 
@@ -182,7 +172,8 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
 
       return [lead.name, lead.email, lead.phone, lead.company, lead.category, lead.location].join(" ").toLowerCase().includes(q);
     });
-  }, [rows, query, contactFilter, statusFilter, sentimentFilter, sourceFilter, websiteFilter, followupFilter]);
+    return sortByFit ? [...matched].sort((a, b) => (b.score || 0) - (a.score || 0)) : matched;
+  }, [rows, query, contactFilter, statusFilter, sentimentFilter, sourceFilter, websiteFilter, followupFilter, sortByFit]);
 
   const selectedInFiltered = useMemo(() => {
     const selected = new Set(selectedLeadIds);
@@ -435,6 +426,16 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                 </TableHead>
                 <TableHead>SN</TableHead>
                 <TableHead>Title</TableHead>
+                <TableHead>
+                  <button
+                    type="button"
+                    className="font-medium hover:underline"
+                    title="AI fit score (1-10). Click to sort."
+                    onClick={() => setSortByFit((v) => !v)}
+                  >
+                    Fit{sortByFit ? " ↓" : ""}
+                  </button>
+                </TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Rating</TableHead>
                 <TableHead>Reviews</TableHead>
@@ -451,7 +452,7 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={15} className="h-24 text-center text-muted-foreground">
                     No leads match the current filters.
                   </TableCell>
                 </TableRow>
@@ -468,6 +469,20 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                     <TableCell>{index + 1}</TableCell>
                     <TableCell>
                       <span className="font-semibold text-primary">{lead.name}</span>
+                      {lead.repliedAt ? (
+                        <Badge variant="outline" className={cn("ml-2", tone("success"))}>
+                          replied
+                        </Badge>
+                      ) : null}
+                    </TableCell>
+                    <TableCell title={lead.scoreReason}>
+                      {lead.score ? (
+                        <Badge variant="outline" className={scoreTone(lead.score)}>
+                          {lead.score}/10
+                        </Badge>
+                      ) : (
+                        "-"
+                      )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{lead.category || "-"}</TableCell>
                     <TableCell>{lead.rating || "-"}</TableCell>
@@ -514,10 +529,10 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                     </TableCell>
                     <TableCell>{lead.company || "-"}</TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGE_VARIANT[lead.status] || "outline"}>{lead.status}</Badge>
+                      <Badge variant="outline" className={leadStatusTone(lead.status)}>{lead.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={SENTIMENT_BADGE_VARIANT[lead.sentiment] || "outline"}>{lead.sentiment}</Badge>
+                      <Badge variant="outline" className={sentimentTone(lead.sentiment)}>{lead.sentiment}</Badge>
                     </TableCell>
                     <TableCell>{lead.sourceName || "-"}</TableCell>
                     <TableCell>{lead.updatedAt || "-"}</TableCell>
@@ -552,6 +567,8 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                 <DetailItem label="Phone" value={drawerLead.phone} />
                 <DetailItem label="Email" value={drawerLead.email} />
                 <DetailItem label="Location" value={drawerLead.location} />
+                <DetailItem label="AI Fit" value={drawerLead.score ? `${drawerLead.score}/10 — ${drawerLead.scoreReason || ""}` : undefined} />
+                <DetailItem label="Replied" value={drawerLead.repliedAt ? `${drawerLead.repliedAt}: ${drawerLead.replySnippet || ""}` : undefined} />
                 <DetailItem label="Rating" value={drawerLead.rating} />
                 <DetailItem label="Reviews" value={drawerLead.reviewsCount} />
                 <DetailItem label="Lead Status" value={drawerLead.status} />

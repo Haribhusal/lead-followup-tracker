@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { LeadTable } from "@/components/leads/lead-table";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
@@ -85,6 +86,10 @@ export default async function LeadsPage() {
       category: industry,
       rating: typeof totalScore === "number" ? totalScore.toFixed(1) : undefined,
       reviewsCount: typeof reviewsCount === "number" ? String(reviewsCount) : undefined,
+      score: typeof lead.score === "number" ? lead.score : undefined,
+      scoreReason: lead.scoreReason ? String(lead.scoreReason) : undefined,
+      repliedAt: lead.repliedAt ? new Date(lead.repliedAt).toLocaleDateString() : undefined,
+      replySnippet: lead.replySnippet ? String(lead.replySnippet) : undefined,
       location,
       website,
       status: String(lead.status || "new"),
@@ -100,18 +105,23 @@ export default async function LeadsPage() {
   });
 
   return (
-    <main className="space-y-4">
-      <Card>
-        <CardContent className="flex items-center justify-between">
-          <div>
-            <CardTitle>Leads</CardTitle>
-            <CardDescription className="mt-1">Search and review your imported leads.</CardDescription>
-          </div>
-          <Link href="/import">
-            <Button>Import Leads</Button>
-          </Link>
-        </CardContent>
-      </Card>
+    <main className="space-y-6">
+      <PageHeader
+        title="Leads"
+        description="Search, filter and follow up on every lead in this project."
+        actions={
+          <>
+            {/* Plain link, not <Link>: the browser downloads the CSV the route returns. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/api/leads/export" className={buttonVariants({ variant: "secondary" })}>
+              Export CSV
+            </a>
+            <Link href="/sources" className={buttonVariants()}>
+              Import leads
+            </Link>
+          </>
+        }
+      />
 
       <Card>
         <CardContent>

@@ -38,7 +38,7 @@ export function ProjectActions({
 
   async function deleteProject() {
     const confirmed = window.confirm(
-      `Delete "${projectName}" and ALL of its leads, sources, followups, notes and cold emails? This cannot be undone.`,
+      `Delete "${projectName}" and ALL of its leads, sources, followups, notes and emails? This cannot be undone.`,
     );
     if (!confirmed) {
       return;

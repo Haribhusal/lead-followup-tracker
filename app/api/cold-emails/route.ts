@@ -21,9 +21,9 @@ export async function GET(req: NextRequest) {
   }
 
   const data = await ColdEmail.find(filter)
-    .populate("leadId", "name company email website location")
+    .populate("leadId", "name company email website location score repliedAt")
     .sort({ createdAt: -1 })
-    .limit(200)
+    .limit(300)
     .lean();
 
   return NextResponse.json({ success: true, data });
