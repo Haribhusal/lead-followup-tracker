@@ -18,8 +18,13 @@ type ColdEmailDraft = {
   sentAt?: string;
   createdAt?: string;
   error?: string;
+  step?: number;
   leadId?: { name?: string; company?: string } | null;
 };
+
+function stepLabel(step?: number) {
+  return step ? `Follow-up ${step}` : "First email";
+}
 
 export function ColdEmailsQueue() {
   const [all, setAll] = useState<ColdEmailDraft[]>([]);
@@ -27,6 +32,27 @@ export function ColdEmailsQueue() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState("");
+
+  async function handleCheckFollowUps() {
+    setChecking(true);
+    setCheckMessage("");
+    try {
+      const res = await fetch("/api/cold-emails/follow-ups", { method: "POST" });
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload?.message || "Could not check follow-ups");
+      }
+      const { drafted = 0, sent = 0, skipped } = payload.data || {};
+      setCheckMessage(skipped ? `Follow-ups skipped: ${skipped}.` : `${drafted} follow-up(s) drafted, ${sent} sent.`);
+      load();
+    } catch (error) {
+      setCheckMessage(error instanceof Error ? error.message : "Could not check follow-ups");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   function load() {
     setLoading(true);
@@ -107,8 +133,14 @@ export function ColdEmailsQueue() {
         <CardHeader>
           <CardTitle>Emails Sent ({sent.length})</CardTitle>
           <CardDescription>
-            Cold emails the AI has drafted and sent automatically, newest first. Click a row to see the full email.
+            Cold emails and follow-ups that have gone out, newest first. Click a row to see the full email.
           </CardDescription>
+          <div className="flex items-center gap-3 pt-2">
+            <Button variant="secondary" size="sm" disabled={checking} onClick={handleCheckFollowUps}>
+              {checking ? "Checking..." : "Check for due follow-ups"}
+            </Button>
+            {checkMessage ? <span className="text-sm text-muted-foreground">{checkMessage}</span> : null}
+          </div>
         </CardHeader>
         <CardContent>
           {sent.length === 0 ? (
@@ -121,6 +153,7 @@ export function ColdEmailsQueue() {
                     <TableHead>Sent</TableHead>
                     <TableHead>To</TableHead>
                     <TableHead>Lead</TableHead>
+                    <TableHead>Step</TableHead>
                     <TableHead>Subject</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -135,11 +168,12 @@ export function ColdEmailsQueue() {
                           </TableCell>
                           <TableCell>{item.to}</TableCell>
                           <TableCell className="text-muted-foreground">{item.leadId?.company || item.leadId?.name || "-"}</TableCell>
+                          <TableCell className="text-muted-foreground">{stepLabel(item.step)}</TableCell>
                           <TableCell className="text-muted-foreground">{item.subject}</TableCell>
                         </TableRow>
                         {expanded ? (
                           <TableRow className="bg-muted/40">
-                            <TableCell colSpan={4} className="whitespace-normal py-3">
+                            <TableCell colSpan={5} className="whitespace-normal py-3">
                               <p className="text-sm font-semibold">{item.subject}</p>
                               <p className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">{item.body}</p>
                             </TableCell>
@@ -189,6 +223,8 @@ export function ColdEmailsQueue() {
                   <p className="text-sm text-muted-foreground">
                     To: <span className="font-medium text-foreground">{draft.to}</span>
                     {draft.leadId?.company ? ` (${draft.leadId.company})` : ""}
+                    {" · "}
+                    {stepLabel(draft.step)}
                   </p>
                   <Input
                     className="mt-2"

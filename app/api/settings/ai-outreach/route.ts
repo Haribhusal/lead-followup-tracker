@@ -11,6 +11,10 @@ const updateSchema = z.object({
   query: z.string().max(2000).optional(),
   count: z.number().int().min(1).max(20).optional(),
   autoSendColdEmails: z.boolean().optional(),
+  followUpEnabled: z.boolean().optional(),
+  followUpDelayDays: z.number().int().min(1).max(30).optional(),
+  followUpMaxSteps: z.number().int().min(1).max(5).optional(),
+  autoSendFollowUps: z.boolean().optional(),
 });
 
 export async function GET(req: NextRequest) {

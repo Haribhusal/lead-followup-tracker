@@ -8,6 +8,10 @@ const AiOutreachSettingsSchema = new Schema(
     count: { type: Number, default: 5, min: 1, max: 20 },
     autoSendColdEmails: { type: Boolean, default: true },
     lastRunAt: { type: Date },
+    followUpEnabled: { type: Boolean, default: true },
+    followUpDelayDays: { type: Number, default: 3, min: 1, max: 30 },
+    followUpMaxSteps: { type: Number, default: 2, min: 1, max: 5 },
+    autoSendFollowUps: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

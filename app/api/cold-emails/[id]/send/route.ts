@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getAuthUser } from "@/lib/api-auth";
-import { plainTextToHtml, sendMail } from "@/lib/mailer";
+import { sendColdEmailDraft } from "@/lib/cold-email-send";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProject } from "@/lib/projects";
 import { ColdEmail } from "@/models/ColdEmail";
@@ -25,22 +25,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   try {
-    await sendMail({
-      to: draft.to,
-      subject: draft.subject,
-      html: plainTextToHtml(draft.body),
-      text: draft.body,
-      fromName: project.senderName || project.businessName,
-      replyTo: project.email,
-    });
-    draft.status = "sent";
-    draft.sentAt = new Date();
-    await draft.save();
-  } catch (error) {
-    draft.status = "failed";
-    draft.error = error instanceof Error ? error.message : "Failed to send email";
-    await draft.save();
-    return NextResponse.json({ success: false, message: draft.error }, { status: 502 });
+    await sendColdEmailDraft({ draft, project, sentByUserId: user.id });
+  } catch {
+    return NextResponse.json({ success: false, message: draft.error || "Failed to send email" }, { status: 502 });
   }
 
   return NextResponse.json({ success: true, data: draft });

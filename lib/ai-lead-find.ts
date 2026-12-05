@@ -2,7 +2,8 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { CLAUDE_MODEL, extractJson, getAnthropicClient, responseText } from "@/lib/anthropic";
-import { escapeHtml, plainTextToHtml, sendMail } from "@/lib/mailer";
+import { sendColdEmailDraft } from "@/lib/cold-email-send";
+import { escapeHtml, sendMail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
 import { buildSenderProfile, type ProjectProfile } from "@/lib/project-fields";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
@@ -218,22 +219,10 @@ of exactly this shape, and nothing else after it:
 
     if (autoSend) {
       try {
-        await sendMail({
-          to: email,
-          subject,
-          html: plainTextToHtml(body),
-          text: body,
-          fromName: signer,
-          replyTo: project.email,
-        });
-        draft.status = "sent";
-        draft.sentAt = new Date();
-        await draft.save();
+        await sendColdEmailDraft({ draft, project, sentByUserId: requestedByUserId });
         coldEmailsSent += 1;
-      } catch (error) {
-        draft.status = "failed";
-        draft.error = error instanceof Error ? error.message : "Failed to send email";
-        await draft.save();
+      } catch {
+        // sendColdEmailDraft already marked the draft as failed with the error.
       }
     }
   }

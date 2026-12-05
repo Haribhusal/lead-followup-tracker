@@ -40,15 +40,20 @@ export async function sendMail(options: {
   text?: string;
   fromName?: string;
   replyTo?: string;
-}) {
+  inReplyTo?: string;
+  references?: string[];
+}): Promise<{ messageId?: string }> {
   const address = process.env.GMAIL_USER as string;
   const name = options.fromName?.replace(/["\r\n<>]/g, "").trim();
-  await getTransporter().sendMail({
+  const info = await getTransporter().sendMail({
     from: name ? { name, address } : address,
     replyTo: options.replyTo || undefined,
     to: options.to,
     subject: options.subject.replace(/[\r\n]/g, " "),
     html: options.html,
     text: options.text,
+    inReplyTo: options.inReplyTo || undefined,
+    references: options.references?.length ? options.references : undefined,
   });
+  return { messageId: info.messageId };
 }
