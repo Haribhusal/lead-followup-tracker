@@ -6,6 +6,11 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") {
     return;
   }
+  // On Vercel the daily job runs from Vercel Cron (vercel.json -> /api/cron/ai-outreach).
+  // An in-process timer can't run there: serverless functions don't stay alive between requests.
+  if (process.env.VERCEL) {
+    return;
+  }
   if (globalThis.__aiOutreachCronStarted) {
     return;
   }

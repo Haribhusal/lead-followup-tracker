@@ -40,6 +40,13 @@ App runs on `http://localhost:3000`.
 - `GOOGLE_CLIENT_ID` (optional)
 - `GOOGLE_CLIENT_SECRET` (optional)
 
+## Daily AI lead search
+- On Vercel, Vercel Cron calls `GET /api/cron/ai-outreach` once a day (`vercel.json`, `0 8 * * *`, which is 08:00 UTC).
+  Set `CRON_SECRET` in the Vercel project's environment variables; the route refuses to run without it.
+- On a long-running `next start` server, `instrumentation.ts` schedules the same job with node-cron
+  (`AI_OUTREACH_CRON`, default `0 8 * * *` in server time).
+- A project that already ran in the last 20 hours is skipped, so a repeated trigger never sends a second batch of emails.
+
 ## Key Routes
 - `/login`, `/register`
 - `/dashboard`
