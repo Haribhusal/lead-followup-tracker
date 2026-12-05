@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { LeadTable } from "@/components/leads/lead-table";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
 import { Followup } from "@/models/Followup";
@@ -104,25 +105,23 @@ export default async function LeadsPage() {
   });
 
   return (
-    <main className="space-y-4">
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle>Leads</CardTitle>
-            <CardDescription className="mt-1">Search and review your imported leads.</CardDescription>
-          </div>
-          <div className="flex gap-2">
+    <main className="space-y-6">
+      <PageHeader
+        title="Leads"
+        description="Search, filter and follow up on every lead in this project."
+        actions={
+          <>
             {/* Plain link, not <Link>: the browser downloads the CSV the route returns. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/api/leads/export" className={buttonVariants({ variant: "secondary" })}>
               Export CSV
             </a>
-            <Link href="/sources">
-              <Button>Import Leads</Button>
+            <Link href="/sources" className={buttonVariants()}>
+              Import leads
             </Link>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      />
 
       <Card>
         <CardContent>

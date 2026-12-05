@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { leadStatusTone, scoreTone, sentimentTone, tone } from "@/lib/ui-tones";
+import { cn } from "@/lib/utils";
 
 type LeadRow = {
   _id: string;
@@ -61,23 +63,6 @@ const WEBSITE_FILTER_LABELS: Record<string, string> = {
   none: "No Website",
 };
 
-const STATUS_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  new: "outline",
-  contacted: "secondary",
-  qualified: "secondary",
-  proposal: "default",
-  negotiation: "default",
-  won: "default",
-  lost: "destructive",
-};
-
-const SENTIMENT_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  positive: "default",
-  neutral: "secondary",
-  negative: "destructive",
-  unknown: "outline",
-};
-
 function isGoogleLink(url?: string) {
   if (!url) {
     return false;
@@ -101,7 +86,7 @@ function getWebsiteMeta(url?: string) {
   if (google) {
     return {
       label: "Google Listing",
-      toneClass: "text-amber-600",
+      toneClass: "text-warning-foreground",
       title: url,
     };
   }
@@ -111,13 +96,13 @@ function getWebsiteMeta(url?: string) {
     const host = parsed.hostname.replace(/^www\./i, "");
     return {
       label: host || "Real Website",
-      toneClass: "text-cyan-700",
+      toneClass: "text-info",
       title: url,
     };
   } catch {
     return {
       label: "Real Website",
-      toneClass: "text-cyan-700",
+      toneClass: "text-info",
       title: url,
     };
   }
@@ -485,12 +470,20 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                     <TableCell>
                       <span className="font-semibold text-primary">{lead.name}</span>
                       {lead.repliedAt ? (
-                        <Badge variant="secondary" className="ml-2">
+                        <Badge variant="outline" className={cn("ml-2", tone("success"))}>
                           replied
                         </Badge>
                       ) : null}
                     </TableCell>
-                    <TableCell title={lead.scoreReason}>{lead.score ? `${lead.score}/10` : "-"}</TableCell>
+                    <TableCell title={lead.scoreReason}>
+                      {lead.score ? (
+                        <Badge variant="outline" className={scoreTone(lead.score)}>
+                          {lead.score}/10
+                        </Badge>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap">{lead.category || "-"}</TableCell>
                     <TableCell>{lead.rating || "-"}</TableCell>
                     <TableCell>{lead.reviewsCount || "-"}</TableCell>
@@ -536,10 +529,10 @@ export function LeadTable({ leads }: { leads: LeadRow[] }) {
                     </TableCell>
                     <TableCell>{lead.company || "-"}</TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGE_VARIANT[lead.status] || "outline"}>{lead.status}</Badge>
+                      <Badge variant="outline" className={leadStatusTone(lead.status)}>{lead.status}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={SENTIMENT_BADGE_VARIANT[lead.sentiment] || "outline"}>{lead.sentiment}</Badge>
+                      <Badge variant="outline" className={sentimentTone(lead.sentiment)}>{lead.sentiment}</Badge>
                     </TableCell>
                     <TableCell>{lead.sourceName || "-"}</TableCell>
                     <TableCell>{lead.updatedAt || "-"}</TableCell>

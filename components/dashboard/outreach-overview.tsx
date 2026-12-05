@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOutreachSettings, sentTodayCount } from "@/lib/outreach";
+import { sentimentTone, tone } from "@/lib/ui-tones";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
@@ -89,11 +90,13 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
               <Link
                 key={String(lead._id)}
                 href={`/leads/${String(lead._id)}`}
-                className="block rounded-md border bg-muted/40 p-3 text-sm hover:bg-muted"
+                className="block rounded-lg border bg-muted/40 p-3 text-sm transition-colors hover:bg-accent"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{String(lead.company || lead.name)}</span>
-                  <Badge variant={lead.sentiment === "positive" ? "default" : "secondary"}>{String(lead.sentiment)}</Badge>
+                  <Badge variant="outline" className={sentimentTone(String(lead.sentiment))}>
+                    {String(lead.sentiment)}
+                  </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {projectName.get(String(lead.projectId))} · {new Date(lead.repliedAt as Date).toLocaleDateString()}
@@ -112,13 +115,17 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
                 <Link
                   key={String(item._id)}
                   href={lead?._id ? `/leads/${String(lead._id)}` : "/leads"}
-                  className="block rounded-md border bg-muted/40 p-3 text-sm hover:bg-muted"
+                  className="block rounded-lg border bg-muted/40 p-3 text-sm transition-colors hover:bg-accent"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium capitalize">
                       {String(item.type)} · {lead?.company || lead?.name || "Lead"}
                     </span>
-                    {overdue ? <Badge variant="destructive">overdue</Badge> : null}
+                    {overdue ? (
+                      <Badge variant="outline" className={tone("danger")}>
+                        overdue
+                      </Badge>
+                    ) : null}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {projectName.get(String(item.projectId))} · {new Date(item.date as Date).toLocaleString()}
@@ -140,10 +147,10 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
           {steps.map((step, i) => (
             <div key={step.label} className="flex items-center gap-3">
               <div className="w-24 text-sm text-muted-foreground">{step.label}</div>
-              <div className="h-3 flex-1 rounded-full bg-muted">
-                <div className="h-3 rounded-full bg-primary" style={{ width: `${found ? (step.value / found) * 100 : 0}%` }} />
+              <div className="h-2 flex-1 rounded-full bg-muted">
+                <div className="h-2 rounded-full bg-primary" style={{ width: `${found ? (step.value / found) * 100 : 0}%` }} />
               </div>
-              <div className="w-10 text-right text-sm font-medium">{step.value}</div>
+              <div className="w-10 text-right text-sm font-medium tabular-nums">{step.value}</div>
               <div className="w-12 text-right text-xs text-muted-foreground">{i === 0 ? "" : pct(step.value, steps[i - 1].value)}</div>
             </div>
           ))}
@@ -158,7 +165,7 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
         <CardContent className="space-y-2">
           {byQuery.length === 0 ? <p className="text-sm text-muted-foreground">No AI searches yet.</p> : null}
           {byQuery.map((row) => (
-            <div key={String(row._id)} className="rounded-md border bg-muted/40 p-3 text-sm">
+            <div key={String(row._id)} className="rounded-lg border bg-muted/40 p-3 text-sm">
               <p className="line-clamp-2">{String(row._id)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {row.leads} leads · {row.emailed} emailed · {row.replied} replied ({pct(row.replied, row.emailed)})

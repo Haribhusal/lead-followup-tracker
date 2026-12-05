@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { notFound, redirect } from "next/navigation";
 
 import { ProjectForm } from "@/components/projects/project-form";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/page-header";
 import { authOptions } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { PROJECT_FIELDS, type ProjectFormValues } from "@/lib/project-fields";
@@ -41,13 +41,8 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Edit {profile.businessName}</CardTitle>
-          <CardDescription>Update the business details the AI uses to find leads and write cold emails.</CardDescription>
-        </CardHeader>
-      </Card>
+    <main className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title={`Edit ${profile.businessName}`} description="Update the business details the AI uses to find leads and write cold emails." />
       <ProjectForm mode="edit" projectId={profile.id} initialValues={initialValues} />
     </main>
   );

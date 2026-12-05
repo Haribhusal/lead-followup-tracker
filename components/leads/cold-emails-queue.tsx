@@ -159,7 +159,7 @@ export function ColdEmailsQueue() {
                           <TableCell>{item.to}</TableCell>
                           <TableCell className="text-muted-foreground">
                             {item.leadId?.company || item.leadId?.name || "-"}
-                            {item.leadId?.repliedAt ? <span className="ml-2 font-medium text-primary">replied</span> : null}
+                            {item.leadId?.repliedAt ? <span className="ml-2 text-xs font-medium text-success">replied</span> : null}
                           </TableCell>
                           <TableCell className="text-muted-foreground">{stepLabel(item.step)}</TableCell>
                           <TableCell className="text-muted-foreground">{item.subject}</TableCell>
