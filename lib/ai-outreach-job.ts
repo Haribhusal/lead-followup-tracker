@@ -5,8 +5,8 @@ import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { Project } from "@/models/Project";
 import { User } from "@/models/User";
 
-// A project that ran within this window is skipped, so a duplicate cron delivery (Vercel can
-// deliver the same cron event more than once) never sends a second batch of cold emails.
+// A project that ran within this window is skipped, so a second trigger (two app instances each
+// running node-cron, a restart near the scheduled time) never sends a second batch of cold emails.
 const MIN_HOURS_BETWEEN_RUNS = 20;
 
 type JobResult = { project?: string; ran: boolean; reason?: string; leads?: number; coldEmailsSent?: number };
@@ -22,7 +22,7 @@ export async function runDailyAiOutreach(): Promise<JobResult[]> {
 
   const allSettings = await AiOutreachSettings.find({ enabled: true });
 
-  // Projects run in parallel so the whole job fits in one serverless invocation.
+  // Projects run in parallel so one slow web search doesn't hold up the others.
   return Promise.all(
     allSettings.map(async (settings): Promise<JobResult> => {
       const projectDoc = await Project.findById(settings.projectId).lean();
@@ -65,7 +65,7 @@ export async function runDailyAiOutreach(): Promise<JobResult[]> {
         };
       } catch (error) {
         console.error(`[ai-outreach-job] ${project.businessName} failed:`, error);
-        // Release the claim so a manual re-run of the cron route can retry this project today.
+        // Release the claim so a later trigger can retry this project today.
         await AiOutreachSettings.updateOne({ _id: settings._id, lastRunAt: now }, { $set: { lastRunAt: previousRunAt } });
         return { project: project.businessName, ran: false, reason: error instanceof Error ? error.message : "unknown error" };
       }

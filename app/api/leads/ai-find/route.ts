@@ -5,9 +5,6 @@ import { findLeadsWithAi } from "@/lib/ai-lead-find";
 import { getAuthUser } from "@/lib/api-auth";
 import { getActiveProject } from "@/lib/projects";
 
-// Web search can take a few minutes; give the function room on serverless hosts.
-export const maxDuration = 300;
-
 const requestSchema = z.object({
   query: z.string().min(10, "Describe the kind of leads you want in more detail"),
   count: z.number().int().min(1).max(20).optional().default(5),
