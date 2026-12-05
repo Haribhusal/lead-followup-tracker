@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { getAuthUser } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
-import { toProjectProfile } from "@/lib/projects";
+import { canManageProject, findAccessibleProject, toProjectProfile } from "@/lib/projects";
 import { Project } from "@/models/Project";
 
 const statusSchema = z.object({ disabled: z.boolean() });
@@ -22,6 +22,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = statusSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ success: false, message: "Invalid payload" }, { status: 400 });
+  }
+
+  const existing = await findAccessibleProject(user, id);
+  if (!existing) {
+    return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
+  }
+  if (!canManageProject(user, existing)) {
+    return NextResponse.json({ success: false, message: "Only the project owner or an admin can change its status" }, { status: 403 });
   }
 
   await connectToDatabase();

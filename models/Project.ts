@@ -20,7 +20,8 @@ const ProjectSchema = new Schema(
     disabled: { type: Boolean, default: false },
     // Sample-data project created by demo mode (lib/demo.ts). Always disabled; deleted when demo mode is turned off.
     isDemo: { type: Boolean, default: false },
-    createdBy: { type: Types.ObjectId, ref: "User" },
+    createdBy: { type: Types.ObjectId, ref: "User", index: true },
+    memberIds: { type: [{ type: Types.ObjectId, ref: "User" }], default: [], index: true },
   },
   { timestamps: true },
 );

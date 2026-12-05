@@ -5,6 +5,7 @@ import { FunnelChart } from "@/components/dashboard/dashboard-charts";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOutreachSettings, sentTodayCount } from "@/lib/outreach";
+import { getViewer, projectAccessFilter } from "@/lib/projects";
 import { sentimentTone, tone } from "@/lib/ui-tones";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
@@ -26,7 +27,10 @@ export async function OutreachOverview({ projectId }: { projectId: Types.ObjectI
   const { endOfToday, startOfToday, weekAgo } = timeWindow();
 
   // Active projects, plus the one being viewed (even if disabled, e.g. the demo project).
-  const activeProjects = await Project.find({ $or: [{ disabled: { $ne: true } }, { _id: projectId }] })
+  // Only projects this user can open, so the Today list never shows other accounts' leads.
+  const viewer = await getViewer();
+  const access = viewer ? projectAccessFilter(viewer) : { _id: projectId };
+  const activeProjects = await Project.find({ $and: [access, { $or: [{ disabled: { $ne: true } }, { _id: projectId }] }] })
     .select("_id businessName")
     .lean();
   const activeIds = activeProjects.map((p) => p._id);

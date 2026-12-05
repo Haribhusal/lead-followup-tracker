@@ -3,9 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getAuthUser } from "@/lib/api-auth";
-import { connectToDatabase } from "@/lib/mongodb";
-import { ACTIVE_PROJECT_COOKIE, activeCookieOptions } from "@/lib/projects";
-import { Project } from "@/models/Project";
+import { ACTIVE_PROJECT_COOKIE, activeCookieOptions, findAccessibleProject } from "@/lib/projects";
 
 const schema = z.object({ projectId: z.string() });
 
@@ -20,8 +18,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: "Invalid project" }, { status: 400 });
   }
 
-  await connectToDatabase();
-  if (!(await Project.exists({ _id: parsed.data.projectId }))) {
+  if (!(await findAccessibleProject(user, parsed.data.projectId))) {
     return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
   }
 

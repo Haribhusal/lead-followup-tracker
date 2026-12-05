@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import { Types } from "mongoose";
 import { Plus } from "lucide-react";
 
@@ -9,22 +8,25 @@ import { ProjectStatusSwitch } from "@/components/projects/project-status-switch
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { authOptions } from "@/lib/auth";
 import { tone } from "@/lib/ui-tones";
-import { getActiveProject, listProjects } from "@/lib/projects";
+import { getActiveProject, getViewer, listProjects } from "@/lib/projects";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Lead } from "@/models/Lead";
+import { Project } from "@/models/Project";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const session = await getServerSession(authOptions);
-  const role = session?.user?.role;
-  const canEdit = role === "admin" || role === "manager";
+  const viewer = await getViewer();
+  const role = viewer?.role;
+  const canCreate = role === "admin" || role === "manager";
   const canDelete = role === "admin";
 
   const [projects, active] = await Promise.all([listProjects(), getActiveProject()]);
   const ids = projects.map((project) => new Types.ObjectId(project.id));
+  const owners = await Project.find({ _id: { $in: ids } }).select("createdBy").lean();
+  const ownerBy = new Map(owners.map((doc) => [String(doc._id), String(doc.createdBy || "")]));
+  const canEditProject = (id: string) => role === "admin" || (role === "manager" && ownerBy.get(id) === viewer?.id);
 
   const [leadCounts, sentCounts] = await Promise.all([
     Lead.aggregate([{ $match: { projectId: { $in: ids } } }, { $group: { _id: "$projectId", count: { $sum: 1 } } }]),
@@ -42,7 +44,7 @@ export default async function ProjectsPage() {
         title="Projects"
         description="Each project is a separate business with its own leads, sources, emails and AI outreach settings. Only active projects find new leads and send emails."
         actions={
-          canEdit ? (
+          canCreate ? (
             <Link href="/projects/new" className={buttonVariants()}>
               <Plus />
               New project
@@ -67,7 +69,7 @@ export default async function ProjectsPage() {
                     {project.isDemo ? <Badge variant="outline" className={tone("warning")}>Demo</Badge> : null}
                   </div>
                   {project.isDemo ? null : (
-                    <ProjectStatusSwitch projectId={project.id} disabled={project.disabled} canEdit={canEdit} />
+                    <ProjectStatusSwitch projectId={project.id} disabled={project.disabled} canEdit={canEditProject(project.id)} />
                   )}
                 </div>
                 <CardDescription className="truncate">{project.website || project.companyName || "No website"}</CardDescription>
@@ -86,7 +88,7 @@ export default async function ProjectsPage() {
                   projectId={project.id}
                   projectName={project.businessName}
                   isActive={isActive}
-                  canEdit={canEdit}
+                  canEdit={canEditProject(project.id)}
                   canDelete={canDelete && projects.length > 1}
                 />
               </CardContent>

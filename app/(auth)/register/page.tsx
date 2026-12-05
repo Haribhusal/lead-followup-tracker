@@ -1,38 +1,14 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { RegisterForm } from "@/components/auth/register-form";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { isSignUpOpen } from "@/lib/signup";
 
-export default function RegisterPage() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+export const dynamic = "force-dynamic";
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
-
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
-    });
-
-    setLoading(false);
-
-    if (!res.ok) {
-      setMessage("Registration failed");
-      return;
-    }
-
-    setMessage("Account created. You can sign in now.");
+export default async function RegisterPage() {
+  if (await isSignUpOpen()) {
+    return <RegisterForm />;
   }
 
   return (
@@ -40,20 +16,9 @@ export default function RegisterPage() {
       <Card className="w-full max-w-md">
         <CardContent className="space-y-4">
           <div>
-            <h1 className="text-2xl font-bold">Create your account</h1>
-            <p className="text-sm text-muted-foreground">Start managing leads from multiple sources.</p>
+            <h1 className="text-2xl font-bold">Sign-up is closed</h1>
+            <p className="text-sm text-muted-foreground">New accounts are added by an admin. Ask your admin to invite you.</p>
           </div>
-
-          <form className="space-y-3" onSubmit={onSubmit}>
-            <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-            <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Creating..." : "Register"}
-            </Button>
-          </form>
-
           <p className="text-sm text-muted-foreground">
             Already have an account? <Link className="font-semibold text-primary" href="/login">Sign in</Link>
           </p>
