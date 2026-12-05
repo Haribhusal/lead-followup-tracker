@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { Plus } from "lucide-react";
 
 import { ProjectActions } from "@/components/projects/project-actions";
+import { ProjectStatusSwitch } from "@/components/projects/project-status-switch";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +41,8 @@ export default async function ProjectsPage() {
           <div>
             <CardTitle>Manage Projects</CardTitle>
             <CardDescription className="mt-1">
-              Each project is a separate business with its own leads, sources, cold emails and AI outreach settings.
+              Each project is a separate business with its own leads, sources, cold emails and AI outreach settings. Only
+              active projects find new leads and send emails.
             </CardDescription>
           </div>
           {canEdit ? (
@@ -56,11 +58,17 @@ export default async function ProjectsPage() {
         {projects.map((project) => {
           const isActive = project.id === active.id;
           return (
-            <Card key={project.id} className={isActive ? "ring-2 ring-primary" : undefined}>
+            <Card
+              key={project.id}
+              className={[isActive ? "ring-2 ring-primary" : "", project.disabled ? "opacity-70" : ""].join(" ").trim() || undefined}
+            >
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="truncate">{project.businessName}</CardTitle>
-                  {isActive ? <Badge>Active</Badge> : null}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <CardTitle className="truncate">{project.businessName}</CardTitle>
+                    {isActive ? <Badge variant="secondary">Current</Badge> : null}
+                  </div>
+                  <ProjectStatusSwitch projectId={project.id} disabled={project.disabled} canEdit={canEdit} />
                 </div>
                 <CardDescription className="truncate">{project.website || project.companyName || "No website"}</CardDescription>
               </CardHeader>

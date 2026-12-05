@@ -19,6 +19,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   await connectToDatabase();
   const project = await getActiveProject();
+  if (project.disabled) {
+    return NextResponse.json(
+      { success: false, message: `"${project.businessName}" is disabled. Turn it on in Projects to send emails.` },
+      { status: 409 },
+    );
+  }
   const draft = await ColdEmail.findOne({ _id: id, projectId: project.id, status: "pending" });
   if (!draft) {
     return NextResponse.json({ success: false, message: "Draft not found or already sent" }, { status: 404 });

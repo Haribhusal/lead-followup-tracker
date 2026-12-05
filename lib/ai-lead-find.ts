@@ -75,6 +75,9 @@ export async function findLeadsWithAi(options: {
   notifyEmail?: string;
 }): Promise<AiLeadFindResult> {
   const { project, query, count, requestedByUserId, notifyEmail } = options;
+  if (project.disabled) {
+    throw new Error(`"${project.businessName}" is disabled. Turn it on in Projects to find leads and send emails.`);
+  }
   const projectId = new Types.ObjectId(project.id);
   const signer = project.senderName || project.businessName;
 

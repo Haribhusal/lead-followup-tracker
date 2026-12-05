@@ -24,6 +24,11 @@ export async function runDailyAiOutreach() {
     }
     const project = toProjectProfile(projectDoc as Record<string, unknown>);
 
+    if (project.disabled) {
+      results.push({ project: project.businessName, ran: false, reason: "project is disabled" });
+      continue;
+    }
+
     if (!settings.query?.trim()) {
       results.push({ project: project.businessName, ran: false, reason: "no query configured" });
       continue;

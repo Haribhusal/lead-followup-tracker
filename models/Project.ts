@@ -16,6 +16,8 @@ const ProjectSchema = new Schema(
     uniqueSellingPoints: { type: String, default: "" },
     tone: { type: String, default: "" },
     signature: { type: String, default: "" },
+    // A disabled project keeps its data but is skipped by AI lead finding and email sending.
+    disabled: { type: Boolean, default: false },
     createdBy: { type: Types.ObjectId, ref: "User" },
   },
   { timestamps: true },
