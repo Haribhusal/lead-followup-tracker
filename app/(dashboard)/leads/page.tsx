@@ -6,8 +6,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { connectToDatabase } from "@/lib/mongodb";
 import { getActiveProjectId } from "@/lib/projects";
+import { auditReportUrl, type WebsiteAudit } from "@/lib/website-audit";
 import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
+
+function auditFields(id: string, audit: WebsiteAudit | undefined) {
+  if (!audit) return {};
+  return { auditScore: audit.score, auditIssues: audit.issues.slice(0, 3).map((i) => i.title), auditUrl: auditReportUrl(id) };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +96,7 @@ export default async function LeadsPage() {
       scoreReason: lead.scoreReason ? String(lead.scoreReason) : undefined,
       repliedAt: lead.repliedAt ? new Date(lead.repliedAt).toLocaleDateString() : undefined,
       replySnippet: lead.replySnippet ? String(lead.replySnippet) : undefined,
+      ...auditFields(String(lead._id), lead.audit as WebsiteAudit | undefined),
       location,
       website,
       status: String(lead.status || "new"),
