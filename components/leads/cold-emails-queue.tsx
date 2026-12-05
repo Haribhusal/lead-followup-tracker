@@ -128,7 +128,7 @@ export function ColdEmailsQueue() {
         <CardHeader>
           <CardTitle>Emails Sent ({sent.length})</CardTitle>
           <CardDescription>
-            Cold emails and follow-ups sent, newest first. Click a row to see the full email. Every email includes an
+            Emails and follow-ups sent, newest first. Click a row to see the full email. Every email includes an
             unsubscribe link.
           </CardDescription>
         </CardHeader>

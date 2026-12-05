@@ -40,7 +40,7 @@ export default async function ProjectsPage() {
     <main className="space-y-6">
       <PageHeader
         title="Projects"
-        description="Each project is a separate business with its own leads, sources, cold emails and AI outreach settings. Only active projects find new leads and send emails."
+        description="Each project is a separate business with its own leads, sources, emails and AI outreach settings. Only active projects find new leads and send emails."
         actions={
           canEdit ? (
             <Link href="/projects/new" className={buttonVariants()}>

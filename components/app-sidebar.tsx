@@ -25,7 +25,7 @@ const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leads", label: "Leads", icon: BarChart3 },
   { href: "/sources", label: "Sources & Import", icon: Database },
-  { href: "/cold-emails", label: "Cold Emails", icon: Mail },
+  { href: "/emails", label: "Emails", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

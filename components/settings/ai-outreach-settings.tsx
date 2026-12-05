@@ -92,8 +92,8 @@ export function AiOutreachSettingsCard() {
         <CardTitle>AI Outreach (daily)</CardTitle>
         <CardDescription>
           When enabled, the app searches for new leads once a day using the query below, saves them, and drafts
-          personalized cold emails. With auto-send on, they are queued and sent automatically within your daily limit,
-          spaced apart; with it off they wait in Cold Emails for your review.
+          personalized emails. With auto-send on, they are queued and sent automatically within your daily limit,
+          spaced apart; with it off they wait in Emails for your review.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -104,7 +104,7 @@ export function AiOutreachSettingsCard() {
 
         <div className="flex items-center gap-2">
           <Switch id="ai-outreach-autosend" checked={autoSendColdEmails} onCheckedChange={setAutoSendColdEmails} />
-          <Label htmlFor="ai-outreach-autosend">Auto-send cold emails (off = save as pending drafts for review instead)</Label>
+          <Label htmlFor="ai-outreach-autosend">Auto-send emails (off = save as pending drafts for review instead)</Label>
         </div>
 
         <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">

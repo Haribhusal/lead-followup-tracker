@@ -42,7 +42,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
 
   return (
     <main className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title={`Edit ${profile.businessName}`} description="Update the business details the AI uses to find leads and write cold emails." />
+      <PageHeader title={`Edit ${profile.businessName}`} description="Update the business details the AI uses to find leads and write outreach emails." />
       <ProjectForm mode="edit" projectId={profile.id} initialValues={initialValues} />
     </main>
   );

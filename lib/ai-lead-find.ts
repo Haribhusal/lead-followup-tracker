@@ -107,10 +107,12 @@ company name, industry, website, public contact email, public phone number, and 
 Do not invent details — if something isn't publicly available, leave it as an empty string. In "notes",
 briefly say why this lead fits the criteria and where the information came from.
 
-If (and only if) you found a public email for the lead, also write a short, specific, non-spammy cold
-outreach email FROM the business above TO this lead: reference something concrete and real about
-their business/website/industry, explain one relevant way the business's products or services could help, and
-end with a low-pressure call to action. Sign it as ${signer}${project.signature ? " using the email signature from the profile" : " with the contact email and website from the profile"}.
+If (and only if) you found a public email for the lead, also write a short, warm, personal email
+FROM the business above TO this lead. It must read like a genuine note from one person to another, not a sales
+template: open with something concrete and real you noticed about their business/website/industry (a sincere
+compliment or observation), mention one specific way the business's products or services could help them, and end
+with a friendly, no-pressure question. Avoid hype, buzzwords and generic phrases like "I hope this email finds you
+well" or "I came across your company". Sign it as ${signer}${project.signature ? " using the email signature from the profile" : " with the contact email and website from the profile"}.
 Keep it under 150 words. Put the subject line in "coldEmailSubject" and the full email body (plain text, not HTML)
 in "coldEmailBody". If no email was found for a lead, leave both of those fields as empty strings.
 Do not add an unsubscribe line — the app appends one automatically.
@@ -247,7 +249,7 @@ of exactly this shape, and nothing else after it:
     try {
       await sendMail({
         to: recipient,
-        subject: `[${project.businessName}] ${freshLeads.length} new AI-found leads (${coldEmailsQueued}/${coldEmailsDrafted} cold emails queued to send)`,
+        subject: `[${project.businessName}] ${freshLeads.length} new AI-found leads (${coldEmailsQueued}/${coldEmailsDrafted} emails queued to send)`,
         html: renderSummaryEmailHtml(freshLeads, query, project.businessName),
       });
       emailed = true;
