@@ -1,22 +1,20 @@
-import { getServerSession } from "next-auth";
 import { Types } from "mongoose";
 import { notFound, redirect } from "next/navigation";
 
 import { ProjectForm } from "@/components/projects/project-form";
+import { ProjectMembers } from "@/components/projects/project-members";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { authOptions } from "@/lib/auth";
-import { connectToDatabase } from "@/lib/mongodb";
 import { PROJECT_FIELDS, type ProjectFormValues } from "@/lib/project-fields";
-import { ensureProjects, toProjectProfile } from "@/lib/projects";
+import { canManageProject, findAccessibleProject, getViewer, toProjectProfile } from "@/lib/projects";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
-import { Project } from "@/models/Project";
+import { User } from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (session?.user?.role === "member") {
-    redirect("/projects");
+  const viewer = await getViewer();
+  if (!viewer) {
+    redirect("/login");
   }
 
   const { id } = await params;
@@ -24,15 +22,22 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  await connectToDatabase();
-  await ensureProjects();
-  const [doc, settings] = await Promise.all([
-    Project.findById(id).lean(),
-    AiOutreachSettings.findOne({ projectId: id }).select("query").lean(),
-  ]);
+  const doc = await findAccessibleProject(viewer, id);
   if (!doc) {
     notFound();
   }
+  if (!canManageProject(viewer, doc)) {
+    redirect("/projects");
+  }
+  const [settings, users] = await Promise.all([
+    AiOutreachSettings.findOne({ projectId: id }).select("query").lean(),
+    User.find({ role: { $ne: "admin" } }).sort({ name: 1 }).select("name email role").lean(),
+  ]);
+  const ownerId = String(doc.createdBy || "");
+  const memberIds = Array.isArray(doc.memberIds) ? doc.memberIds.map(String) : [];
+  const shareableUsers = users
+    .filter((user) => String(user._id) !== ownerId)
+    .map((user) => ({ id: String(user._id), name: String(user.name || ""), email: String(user.email || ""), role: String(user.role || "member") }));
 
   const profile = toProjectProfile(doc as Record<string, unknown>);
   const initialValues = { leadSearchQuery: typeof settings?.query === "string" ? settings.query : "" } as ProjectFormValues;
@@ -49,6 +54,7 @@ export default async function EditProjectPage({ params }: { params: Promise<{ id
         </CardHeader>
       </Card>
       <ProjectForm mode="edit" projectId={profile.id} initialValues={initialValues} />
+      <ProjectMembers projectId={profile.id} users={shareableUsers} initialMemberIds={memberIds} />
     </main>
   );
 }

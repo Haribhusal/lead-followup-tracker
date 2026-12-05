@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/api-auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { projectInputSchema } from "@/lib/project-fields";
-import { ACTIVE_PROJECT_COOKIE, ensureProjects, toProjectProfile } from "@/lib/projects";
+import { ACTIVE_PROJECT_COOKIE, canManageProject, ensureProjects, findAccessibleProject, toProjectProfile } from "@/lib/projects";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Followup } from "@/models/Followup";
@@ -25,8 +25,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ success: false, message: "Invalid id" }, { status: 400 });
   }
 
-  await connectToDatabase();
-  const project = await Project.findById(id).lean();
+  const project = await findAccessibleProject(user, id);
   if (!project) {
     return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
   }
@@ -54,7 +53,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   }
   const { leadSearchQuery, ...fields } = parsed.data;
 
-  await connectToDatabase();
+  const existing = await findAccessibleProject(user, id);
+  if (!existing) {
+    return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });
+  }
+  if (!canManageProject(user, existing)) {
+    return NextResponse.json({ success: false, message: "Only the project owner or an admin can edit it" }, { status: 403 });
+  }
   const project = await Project.findByIdAndUpdate(id, { $set: fields }, { new: true }).lean();
   if (!project) {
     return NextResponse.json({ success: false, message: "Project not found" }, { status: 404 });

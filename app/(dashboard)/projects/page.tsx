@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
 import { Types } from "mongoose";
 import { Plus } from "lucide-react";
 
@@ -7,21 +6,24 @@ import { ProjectActions } from "@/components/projects/project-actions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { authOptions } from "@/lib/auth";
-import { getActiveProject, listProjects } from "@/lib/projects";
+import { getActiveProject, getViewer, listProjects } from "@/lib/projects";
+import { Project } from "@/models/Project";
 import { ColdEmail } from "@/models/ColdEmail";
 import { Lead } from "@/models/Lead";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const session = await getServerSession(authOptions);
-  const role = session?.user?.role;
-  const canEdit = role === "admin" || role === "manager";
+  const viewer = await getViewer();
+  const role = viewer?.role;
+  const canCreate = role === "admin" || role === "manager";
   const canDelete = role === "admin";
 
   const [projects, active] = await Promise.all([listProjects(), getActiveProject()]);
   const ids = projects.map((project) => new Types.ObjectId(project.id));
+  const owners = await Project.find({ _id: { $in: ids } }).select("createdBy").lean();
+  const ownerBy = new Map(owners.map((doc) => [String(doc._id), String(doc.createdBy || "")]));
+  const canEditProject = (id: string) => role === "admin" || (role === "manager" && ownerBy.get(id) === viewer?.id);
 
   const [leadCounts, sentCounts] = await Promise.all([
     Lead.aggregate([{ $match: { projectId: { $in: ids } } }, { $group: { _id: "$projectId", count: { $sum: 1 } } }]),
@@ -43,7 +45,7 @@ export default async function ProjectsPage() {
               Each project is a separate business with its own leads, sources, cold emails and AI outreach settings.
             </CardDescription>
           </div>
-          {canEdit ? (
+          {canCreate ? (
             <Link href="/projects/new" className={buttonVariants()}>
               <Plus />
               New project
@@ -78,7 +80,7 @@ export default async function ProjectsPage() {
                   projectId={project.id}
                   projectName={project.businessName}
                   isActive={isActive}
-                  canEdit={canEdit}
+                  canEdit={canEditProject(project.id)}
                   canDelete={canDelete && projects.length > 1}
                 />
               </CardContent>

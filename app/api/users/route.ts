@@ -8,7 +8,7 @@ import { User } from "@/models/User";
 
 const createUserSchema = z.object({
   name: z.string().min(2),
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(6),
   role: z.enum(["admin", "manager", "member"]),
 });

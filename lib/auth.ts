@@ -62,21 +62,28 @@ export const authOptions: AuthOptions = {
   session: { strategy: "jwt" },
   providers,
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (!user.email) {
+        return false;
+      }
+      if (account?.provider === "google" && (profile as { email_verified?: boolean } | undefined)?.email_verified !== true) {
         return false;
       }
 
       await connectToDatabase();
       const existing = await User.findOne({ email: user.email });
       if (!existing) {
-        const hasUsers = (await User.countDocuments()) > 0;
+        // Sign-up is closed: Google can only sign in accounts an admin already added.
+        // The one exception is a brand-new install, where the first account becomes the admin.
+        if (await User.exists({})) {
+          return false;
+        }
         await User.create({
           name: user.name || user.email.split("@")[0],
           email: user.email,
           image: user.image,
           provider: account?.provider || "credentials",
-          role: hasUsers ? "member" : "admin",
+          role: "admin",
         });
       } else if (!existing.role) {
         const hasAnotherAdmin = await User.exists({ role: "admin", _id: { $ne: existing._id } });

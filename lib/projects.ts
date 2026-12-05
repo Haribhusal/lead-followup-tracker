@@ -1,6 +1,9 @@
 import { Types } from "mongoose";
+import { getServerSession } from "next-auth";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
+import { authOptions } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
 import { PROJECT_FIELDS, type ProjectProfile } from "@/lib/project-fields";
 import { AiOutreachSettings } from "@/models/AiOutreachSettings";
@@ -9,6 +12,7 @@ import { Followup } from "@/models/Followup";
 import { Lead } from "@/models/Lead";
 import { Project } from "@/models/Project";
 import { Source } from "@/models/Source";
+import { User } from "@/models/User";
 
 export const ACTIVE_PROJECT_COOKIE = "activeProjectId";
 
@@ -54,6 +58,15 @@ async function migrateLegacyData() {
 
   const settings = AiOutreachSettings.collection;
   const legacySettings = await settings.find(missing).sort({ createdAt: 1 }).toArray();
+  // Projects created before ownership existed belong to the first admin.
+  const firstAdmin = await User.findOne({ role: "admin" }).sort({ createdAt: 1 }).select("_id").lean();
+  if (firstAdmin) {
+    await Project.collection.updateMany(
+      { $or: [{ createdBy: { $exists: false } }, { createdBy: null }] },
+      { $set: { createdBy: firstAdmin._id } },
+    );
+  }
+
   if (legacySettings.length) {
     const alreadyHas = await settings.findOne({ projectId });
     const [keep, ...extra] = legacySettings;
@@ -86,34 +99,85 @@ export function toProjectProfile(doc: Record<string, unknown>): ProjectProfile {
   return profile;
 }
 
-export async function listProjects(): Promise<ProjectProfile[]> {
+export type Viewer = { id: string; role: "admin" | "manager" | "member" };
+
+/** The signed-in user, for server components and route handlers. */
+export async function getViewer(): Promise<Viewer | null> {
+  const session = await getServerSession(authOptions);
+  const id = session?.user?.id;
+  if (!id || !Types.ObjectId.isValid(id)) {
+    return null;
+  }
+  return { id, role: session.user.role || "member" };
+}
+
+/**
+ * Admins see every project. Everyone else sees only projects they created
+ * or that an admin or the owner shared with them.
+ */
+export function projectAccessFilter(viewer: Viewer): Record<string, unknown> {
+  if (viewer.role === "admin") {
+    return {};
+  }
+  const userId = new Types.ObjectId(viewer.id);
+  return { $or: [{ createdBy: userId }, { memberIds: userId }] };
+}
+
+/** Returns the project if the viewer may open it, otherwise null. */
+export async function findAccessibleProject(viewer: Viewer, id: string) {
+  if (!Types.ObjectId.isValid(id)) {
+    return null;
+  }
   await connectToDatabase();
   await ensureProjects();
-  const docs = await Project.find().sort({ createdAt: 1 }).lean();
+  return Project.findOne({ _id: id, ...projectAccessFilter(viewer) }).lean();
+}
+
+export function canManageProject(viewer: Viewer, project: { createdBy?: unknown }) {
+  return viewer.role === "admin" || (viewer.role === "manager" && String(project.createdBy) === viewer.id);
+}
+
+export async function listProjects(): Promise<ProjectProfile[]> {
+  const viewer = await getViewer();
+  if (!viewer) {
+    return [];
+  }
+  await connectToDatabase();
+  await ensureProjects();
+  const docs = await Project.find(projectAccessFilter(viewer)).sort({ createdAt: 1 }).lean();
   return docs.map((doc) => toProjectProfile(doc as Record<string, unknown>));
 }
 
+/**
+ * The project the viewer is working in. Falls back to their first project.
+ * Signed-out users go to /login; users with no projects go to /no-access.
+ */
 export async function getActiveProject(): Promise<ProjectProfile> {
+  const viewer = await getViewer();
+  if (!viewer) {
+    redirect("/login");
+  }
   await connectToDatabase();
   await ensureProjects();
+  const access = projectAccessFilter(viewer);
 
   const cookieStore = await cookies();
   const id = cookieStore.get(ACTIVE_PROJECT_COOKIE)?.value;
   if (id && Types.ObjectId.isValid(id)) {
-    const found = await Project.findById(id).lean();
+    const found = await Project.findOne({ _id: id, ...access }).lean();
     if (found) {
       return toProjectProfile(found as Record<string, unknown>);
     }
   }
 
-  let first = await Project.findOne().sort({ createdAt: 1 }).lean();
-  if (!first) {
+  let first = await Project.findOne(access).sort({ createdAt: 1 }).lean();
+  if (!first && viewer.role === "admin") {
     globalThis.__projectsReady = undefined;
     await ensureProjects();
-    first = await Project.findOne().sort({ createdAt: 1 }).lean();
+    first = await Project.findOne(access).sort({ createdAt: 1 }).lean();
   }
   if (!first) {
-    throw new Error("No project available");
+    redirect("/no-access");
   }
   return toProjectProfile(first as Record<string, unknown>);
 }
